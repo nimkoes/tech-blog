@@ -1,5 +1,22 @@
 [
   {
+    "title": "토큰과 토크나이저는 글을 어떻게 숫자로 바꾸는가",
+    "description": "토큰과 토크나이저의 차이를 글자·바이트·단어와 비교하고, BPE가 자주 나오는 문자열을 서브워드로 만드는 과정을 살펴본다. 한국어·영어·Java 코드·JSON의 차이와 Token counting API 사용법을 Java와 Kotlin 예제로 확인한다.",
+    "tags": [
+      "AI",
+      "LLM",
+      "Token",
+      "Tokenizer",
+      "BPE"
+    ],
+    "fileName": "0149-token-tokenizer-bpe",
+    "regDate": "2026-12-02",
+    "lastModifiedDate": "2026-12-02",
+    "status": "published",
+    "reviewedAt": "2026-12-02",
+    "readingTime": 24
+  },
+  {
     "title": "Transformer와 Attention은 문맥을 어떻게 계산하는가",
     "description": "Transformer가 토큰을 임베딩으로 바꾸고 Self-Attention으로 문맥을 섞는 과정을 Query, Key, Value와 softmax 계산으로 살펴본다. 멀티헤드 어텐션, 위치 인코딩, 인과 마스크, 긴 컨텍스트의 계산량과 context rot을 Java와 Kotlin 예제로 확인한다.",
     "tags": [

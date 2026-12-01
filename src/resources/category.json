@@ -775,6 +775,20 @@
                   "Attention",
                   "Context Window"
                 ]
+              },
+              {
+                "id": "60-01-04",
+                "regDate": "2026-12-02",
+                "lastModifiedDate": "2026-12-02",
+                "displayName": "토큰과 토크나이저는 글을 어떻게 숫자로 바꾸는가",
+                "fileName": "0149-token-tokenizer-bpe",
+                "tags": [
+                  "AI",
+                  "LLM",
+                  "Token",
+                  "Tokenizer",
+                  "BPE"
+                ]
               }
             ]
           }
