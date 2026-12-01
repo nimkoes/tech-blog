@@ -14,6 +14,7 @@ import ShareButton from './post/[slug]/ShareButton';
 import { useTagContext } from '~/context/TagContext';
 import { useBookmarks } from '~/context/BookmarkContext';
 import type { PostMeta } from '~/types/content';
+import { isDateWithinPastDays } from '~/utils/relativeDate';
 
 // Styles
 import styles from './page.module.scss';
@@ -53,6 +54,11 @@ export default function PostList({ initialPosts }: PostListProps) {
   const [tagParam, setTagParam] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [isBookmarkFilterActive, setIsBookmarkFilterActive] = useState(false);
+  const [currentTime, setCurrentTime] = useState<Date | null>(null);
+
+  useEffect(() => {
+    setCurrentTime(new Date());
+  }, []);
 
   useEffect(() => {
     const readTagsFromLocation = () => {
@@ -133,14 +139,6 @@ export default function PostList({ initialPosts }: PostListProps) {
 
   const visiblePosts = filteredPosts.slice(0, visibleCount);
   const hasMore = visiblePosts.length < filteredPosts.length;
-
-  const getIsRecentlyUpdated = (lastModifiedDate: string) => {
-    const modifiedAt = new Date(lastModifiedDate);
-    const now = new Date();
-    const diffTime = now.getTime() - modifiedAt.getTime();
-    const diffDays = diffTime / (1000 * 60 * 60 * 24);
-    return diffDays >= 0 && diffDays <= 7;
-  };
 
   return (
     <>
@@ -242,7 +240,7 @@ export default function PostList({ initialPosts }: PostListProps) {
                 <h3 className={styles.postTitle}>
                   <Link href={`/post/${post.fileName}/`}>
                     {post.title}
-                    {getIsRecentlyUpdated(post.lastModifiedDate) && (
+                    {currentTime && isDateWithinPastDays(post.lastModifiedDate, currentTime, 7) && (
                       <span className={styles.newBadge}>NEW</span>
                     )}
                   </Link>
