@@ -1,5 +1,22 @@
 [
   {
+    "title": "EJB에서 Spring으로 무엇이 달라졌는가",
+    "description": "EJB가 해결하려던 기업용 애플리케이션의 문제와 EJB 2.x가 복잡해진 이유를 살펴본다. Spring이 POJO, 의존성 주입, AOP로 같은 문제를 어떻게 단순하게 풀었는지 코드와 트랜잭션 규칙으로 비교한다.",
+    "tags": [
+      "Spring",
+      "Spring Framework",
+      "EJB",
+      "Jakarta EE",
+      "트랜잭션"
+    ],
+    "fileName": "0150-ejb-to-spring-pojo-di-transaction",
+    "regDate": "2026-12-02",
+    "lastModifiedDate": "2026-12-02",
+    "status": "published",
+    "reviewedAt": "2026-12-02",
+    "readingTime": 20
+  },
+  {
     "title": "토큰과 토크나이저는 글을 어떻게 숫자로 바꾸는가",
     "description": "토큰과 토크나이저의 차이를 글자·바이트·단어와 비교하고, BPE가 자주 나오는 문자열을 서브워드로 만드는 과정을 살펴본다. 한국어·영어·Java 코드·JSON의 차이와 Token counting API 사용법을 Java와 Kotlin 예제로 확인한다.",
     "tags": [

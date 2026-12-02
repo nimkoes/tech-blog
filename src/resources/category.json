@@ -533,6 +533,20 @@
                   "Spring MVC",
                   "WebFlux"
                 ]
+              },
+              {
+                "id": "20-ecosystem-02",
+                "regDate": "2026-12-02",
+                "lastModifiedDate": "2026-12-02",
+                "displayName": "EJB에서 Spring으로 무엇이 달라졌는가",
+                "fileName": "0150-ejb-to-spring-pojo-di-transaction",
+                "tags": [
+                  "Spring",
+                  "Spring Framework",
+                  "EJB",
+                  "Jakarta EE",
+                  "트랜잭션"
+                ]
               }
             ]
           }
