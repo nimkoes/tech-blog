@@ -1,5 +1,22 @@
 [
   {
+    "title": "입력·출력·생각 토큰은 컨텍스트 창을 어떻게 사용하는가",
+    "description": "입력 토큰, 출력 토큰, 생각 토큰이 하나의 컨텍스트 창을 어떻게 나누어 사용하는지 살펴본다. 대화가 길어질 때 입력이 늘어나는 이유, max_tokens와 초과 동작, 생각 블록 보존 규칙을 셸·Java·Kotlin 예제로 확인한다.",
+    "tags": [
+      "AI",
+      "LLM",
+      "Token",
+      "Context Window",
+      "Thinking"
+    ],
+    "fileName": "0151-input-output-thinking-context-window",
+    "regDate": "2026-12-15",
+    "lastModifiedDate": "2026-12-15",
+    "status": "published",
+    "reviewedAt": "2026-12-15",
+    "readingTime": 29
+  },
+  {
     "title": "EJB에서 Spring으로 무엇이 달라졌는가",
     "description": "EJB가 해결하려던 기업용 애플리케이션의 문제와 EJB 2.x가 복잡해진 이유를 살펴본다. Spring이 POJO, 의존성 주입, AOP로 같은 문제를 어떻게 단순하게 풀었는지 코드와 트랜잭션 규칙으로 비교한다.",
     "tags": [

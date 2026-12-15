@@ -803,6 +803,20 @@
                   "Tokenizer",
                   "BPE"
                 ]
+              },
+              {
+                "id": "60-01-05",
+                "regDate": "2026-12-15",
+                "lastModifiedDate": "2026-12-15",
+                "displayName": "입력·출력·생각 토큰은 컨텍스트 창을 어떻게 사용하는가",
+                "fileName": "0151-input-output-thinking-context-window",
+                "tags": [
+                  "AI",
+                  "LLM",
+                  "Token",
+                  "Context Window",
+                  "Thinking"
+                ]
               }
             ]
           }
