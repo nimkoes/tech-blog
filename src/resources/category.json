@@ -817,6 +817,20 @@
                   "Context Window",
                   "Thinking"
                 ]
+              },
+              {
+                "id": "60-01-06",
+                "regDate": "2026-12-16",
+                "lastModifiedDate": "2026-12-16",
+                "displayName": "작업에 맞는 AI 모델은 어떻게 선택하는가",
+                "fileName": "0152-ai-model-selection-cost-effort",
+                "tags": [
+                  "AI",
+                  "LLM",
+                  "Model Selection",
+                  "Cost",
+                  "Effort"
+                ]
               }
             ]
           }

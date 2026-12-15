@@ -1,5 +1,22 @@
 [
   {
+    "title": "작업에 맞는 AI 모델은 어떻게 선택하는가",
+    "description": "AI 모델을 품질, 비용, 속도, 컨텍스트 길이, 도구 사용 능력으로 비교하고 노력 수준으로 조정하는 방법을 살펴본다. Claude 최신 모델의 가격 계산, 선택 전략, 평가 기준과 Claude Code 설정을 실습으로 확인한다.",
+    "tags": [
+      "AI",
+      "LLM",
+      "Model Selection",
+      "Cost",
+      "Effort"
+    ],
+    "fileName": "0152-ai-model-selection-cost-effort",
+    "regDate": "2026-12-16",
+    "lastModifiedDate": "2026-12-16",
+    "status": "published",
+    "reviewedAt": "2026-12-16",
+    "readingTime": 33
+  },
+  {
     "title": "입력·출력·생각 토큰은 컨텍스트 창을 어떻게 사용하는가",
     "description": "입력 토큰, 출력 토큰, 생각 토큰이 하나의 컨텍스트 창을 어떻게 나누어 사용하는지 살펴본다. 대화가 길어질 때 입력이 늘어나는 이유, max_tokens와 초과 동작, 생각 블록 보존 규칙을 셸·Java·Kotlin 예제로 확인한다.",
     "tags": [
