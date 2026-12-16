@@ -6,7 +6,6 @@ publishedAt: '2017-06-02'
 updatedAt: '2017-06-02'
 tags:
   - Java
-  - 단편
   - Annotation
 status: needs-review
 ---

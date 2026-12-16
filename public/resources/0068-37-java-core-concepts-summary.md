@@ -6,10 +6,10 @@ publishedAt: '2017-05-25'
 updatedAt: '2017-05-25'
 tags:
   - Java
-  - 단편
   - Class
   - Array
   - Variable
+  - Data Type
 status: needs-review
 ---
 자바 애플리케이션이 동작하는 관점에서의 원자단위라고 생각되는 클래스라는 것의 개념에 대해 정리해보려 한다.

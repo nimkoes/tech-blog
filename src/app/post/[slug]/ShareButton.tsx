@@ -6,6 +6,7 @@ import styles from './page.module.scss';
 
 interface ShareButtonProps {
   title: string;
+  className?: string;
   /** basePath 를 뺀 글 경로(예: /post/0006-kubernetes/). 없으면 현재 페이지를 공유한다. */
   path?: string;
 }
@@ -13,7 +14,7 @@ interface ShareButtonProps {
 type Status = 'idle' | 'copied' | 'failed';
 
 /** 터치 기기에서는 기기 공유 창(카카오톡 등), 그 밖에서는 링크 복사. */
-export default function ShareButton({ title, path }: ShareButtonProps) {
+export default function ShareButton({ title, path, className }: ShareButtonProps) {
   const [status, setStatus] = useState<Status>('idle');
   const timer = useRef<number | undefined>(undefined);
 
@@ -54,7 +55,7 @@ export default function ShareButton({ title, path }: ShareButtonProps) {
   const label = status === 'copied' ? '링크 복사됨' : status === 'failed' ? '복사 실패' : '공유';
 
   return (
-    <button type="button" className={styles.shareButton} onClick={onClick} aria-label={`${title} 공유하기`}>
+    <button type="button" className={`${styles.shareButton} ${className || ''}`} onClick={onClick} aria-label={`${title} 공유하기`}>
       {status === 'copied' ? <Check size={14} aria-hidden="true" /> : <Share2 size={14} aria-hidden="true" />}
       <span aria-live="polite">{label}</span>
     </button>

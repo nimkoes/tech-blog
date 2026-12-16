@@ -6,8 +6,8 @@ publishedAt: '2021-05-09'
 updatedAt: '2021-05-09'
 tags:
   - Java
-  - 단편
   - AutoBoxing
+  - 성능
 status: needs-review
 ---
 자바에는 8대 자료형이라 불리는 기본 자료형이 있다.

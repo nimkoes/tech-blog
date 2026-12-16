@@ -6,8 +6,8 @@ publishedAt: '2017-07-07'
 updatedAt: '2017-07-07'
 tags:
   - Java
-  - 단편
   - Array
+  - Data Type
 status: needs-review
 ---
 Q > 예를 들어 int[] a = new int[5]가 있으면 이 배열도 객체라는데 무슨말인지 잘 모르겠습니다.

@@ -6,8 +6,8 @@ publishedAt: '2017-07-09'
 updatedAt: '2017-07-09'
 tags:
   - Java
-  - 단편
   - Interface
+  - OOP
 status: needs-review
 ---
 자바에서 인터페이스를 사용하는 이유가 무엇일까?

@@ -6,8 +6,8 @@ publishedAt: '2017-06-03'
 updatedAt: '2017-06-03'
 tags:
   - Java
-  - 단편
   - Annotation
+  - Reflection
 status: needs-review
 ---
 ***런타임시에 어노테이션 정보 사용하기***

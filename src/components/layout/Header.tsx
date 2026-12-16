@@ -154,14 +154,14 @@ export default function Header() {
               aria-controls="search-sidebar"
             >
               <Search size={16} />
-              <span className={styles.searchLabel}>검색, 태그, 문서 이동</span>
+              <span className={styles.searchLabel}>글 검색</span>
               <span className={styles.shortcut}>⌘K / Ctrl+K</span>
             </button>
             {theme && (
               <button
                 type="button"
                 className={styles.themeToggle}
-                aria-label="다크모드 토글"
+                aria-label={theme === 'dark' ? '밝은 화면으로 전환' : '어두운 화면으로 전환'}
                 onClick={toggleTheme}
               >
                 {theme === 'dark' ? (

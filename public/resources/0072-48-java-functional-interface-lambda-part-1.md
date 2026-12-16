@@ -6,7 +6,6 @@ publishedAt: '2017-05-30'
 updatedAt: '2017-05-30'
 tags:
   - Java
-  - 단편
   - Lambda
   - Functional Interface
   - Interface

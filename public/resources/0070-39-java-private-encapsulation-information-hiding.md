@@ -6,9 +6,9 @@ publishedAt: '2017-05-25'
 updatedAt: '2017-05-25'
 tags:
   - Java
-  - 단편
   - Encapsulation
   - information hiding
+  - Access Modifier
 status: needs-review
 ---
 다른 언어에도 있지만, 이 '접근 제한자'라는 개념이 있다.

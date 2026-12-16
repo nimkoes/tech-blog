@@ -6,8 +6,8 @@ publishedAt: '2017-06-07'
 updatedAt: '2017-06-07'
 tags:
   - Java
-  - 단편
   - String
+  - 성능
 status: needs-review
 ---
 자바에는 문자열을 처리하기 위한 클래스로 String, StringBuilder, StringBuffer 클래스가 있다.

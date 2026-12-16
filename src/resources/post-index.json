@@ -1508,8 +1508,8 @@
     "description": "Java AutoBoxing이 기본 타입과 Wrapper 클래스를 자동 변환하는 원리와, Long으로 누적 합을 구할 때 불필요한 객체 생성으로 실행 시간이 6644ms 대 609ms로 벌어지는 결과를 정리했다.",
     "tags": [
       "Java",
-      "단편",
-      "AutoBoxing"
+      "AutoBoxing",
+      "성능"
     ],
     "fileName": "0108-264-java-autoboxing",
     "regDate": "2021-05-09",
@@ -1887,7 +1887,6 @@
     "description": "JavaScript에서 if 블록은 scope를 만들지 않고 function이 scope를 만든다는 점을 Java와 비교하고, 클로저로 getter와 setter만 노출해 private 변수처럼 정보 은닉하는 방법을 정리했다.",
     "tags": [
       "JavaScript",
-      "단편",
       "Encapsulation",
       "Variable",
       "information hiding",
@@ -1905,8 +1904,8 @@
     "description": "자바 인터페이스를 쓰는 이유를 연필과 볼펜 클래스의 메서드 이름이 제각각인 공동 작업 예시로 설명하고, 공통 인터페이스를 구현해 같은 방식으로 호출하도록 바꾸는 과정을 정리했다.",
     "tags": [
       "Java",
-      "단편",
-      "Interface"
+      "Interface",
+      "OOP"
     ],
     "fileName": "0081-77-why-use-java-interface",
     "regDate": "2017-07-09",
@@ -1920,8 +1919,8 @@
     "description": "Java에서 int 배열이 왜 객체인지를 선언과 new로 실체화하는 과정, heap 메모리 주소 참조 관점에서 설명하고, Integer 같은 Wrapper 클래스와는 어떻게 다른지 Q&A 형식으로 정리했다.",
     "tags": [
       "Java",
-      "단편",
-      "Array"
+      "Array",
+      "Data Type"
     ],
     "fileName": "0080-75-java-array-object-basics",
     "regDate": "2017-07-07",
@@ -1935,8 +1934,8 @@
     "description": "자바 클래스와 객체의 관계를 스마트폰, 마우스 같은 일상 사물과 설계도 비유로 설명하고, 멤버 필드와 메서드로 Person 클래스를 만들어 객체를 생성하는 코드를 정리했다.",
     "tags": [
       "Java",
-      "단편",
-      "Class"
+      "Class",
+      "OOP"
     ],
     "fileName": "0079-64-java-class-object-relationship",
     "regDate": "2017-06-09",
@@ -1950,9 +1949,7 @@
     "description": "Windows에서 Java 환경변수 PATH, CLASSPATH, JAVA_HOME을 왜 설정하는지와 등록 방법을 정리했다. 시스템 속성 화면에서 등록하고 javac로 확인한 뒤 Hello World를 컴파일해 실행한다.",
     "tags": [
       "Java",
-      "단편",
-      "Environment",
-      "Variable"
+      "Environment Variables"
     ],
     "fileName": "0078-61-java-environment-variables-setup",
     "regDate": "2017-06-08",
@@ -1966,8 +1963,8 @@
     "description": "Java String, StringBuilder, StringBuffer로 문자열을 1만 번 더하는 실행 시간을 비교하고, String의 불변성 때문에 생기는 성능 차이와 StringBuffer의 동기화 차이를 정리했다.",
     "tags": [
       "Java",
-      "단편",
-      "String"
+      "String",
+      "성능"
     ],
     "fileName": "0077-57-string-vs-stringbuilder-vs-stringbuffer",
     "regDate": "2017-06-07",
@@ -1981,7 +1978,6 @@
     "description": "JavaFX로 메인 창 안에 여러 화면을 띄우는 MDI를 만들기 위해 javaFXMDI 예제를 jar로 묶고, fxml 화면 분리와 메뉴 생성, 클릭 이벤트 바인딩 방법을 정리했다.",
     "tags": [
       "Java",
-      "단편",
       "JavaFX"
     ],
     "fileName": "0076-54-javafx-mdi-multi-document-interface",
@@ -1996,8 +1992,8 @@
     "description": "Java 리플렉션으로 런타임에 어노테이션 정보를 읽는 방법을 정리했다. isAnnotationPresent와 getAnnotation으로 커스텀 어노테이션 값을 꺼내 메서드를 실행하는 예제를 다룬다.",
     "tags": [
       "Java",
-      "단편",
-      "Annotation"
+      "Annotation",
+      "Reflection"
     ],
     "fileName": "0075-52-java-annotation-guide-part-2",
     "regDate": "2017-06-03",
@@ -2011,7 +2007,6 @@
     "description": "Java 어노테이션의 용도와 @interface로 직접 만드는 방법을 정리했다. 엘리먼트와 기본 엘리먼트 value, @Target 적용 대상, @Retention의 SOURCE·CLASS·RUNTIME 유지 정책을 설명한다.",
     "tags": [
       "Java",
-      "단편",
       "Annotation"
     ],
     "fileName": "0074-51-java-annotation-guide-part-1",
@@ -2026,7 +2021,6 @@
     "description": "Java 람다식에서 매개변수 유무에 따라 괄호와 중괄호를 생략하는 문법과, 람다식 안에서 쓰는 지역 변수가 final 또는 effectively final이어야 하는 제약을 예제 코드로 정리했다.",
     "tags": [
       "Java",
-      "단편",
       "Lambda",
       "Functional Interface",
       "Interface",
@@ -2044,7 +2038,6 @@
     "description": "Java 8 람다식을 쓰기 위해 먼저 알아야 할 함수형 인터페이스와 @FunctionalInterface의 의미를 설명하고, 익명 클래스와 람다식 코드를 비교하며 매개변수를 받는 기본 사용법을 정리했다.",
     "tags": [
       "Java",
-      "단편",
       "Lambda",
       "Functional Interface",
       "Interface",
@@ -2077,9 +2070,9 @@
     "description": "Java 접근 제한자 public, protected, package, private의 범위와 필드를 private으로 두고 getter·setter로 접근시키는 이유를 원의 넓이 예제로 정리하고, 정보 은닉과 캡슐화를 구분했다.",
     "tags": [
       "Java",
-      "단편",
       "Encapsulation",
-      "information hiding"
+      "information hiding",
+      "Access Modifier"
     ],
     "fileName": "0070-39-java-private-encapsulation-information-hiding",
     "regDate": "2017-05-25",
@@ -2093,7 +2086,6 @@
     "description": "Java의 import가 필요한 이유와 전체 경로로 클래스를 쓰는 방법을 비교하고, import static을 쓰면 정적 멤버를 클래스 이름 없이 바로 호출할 수 있다는 점을 예제로 정리했다.",
     "tags": [
       "Java",
-      "단편",
       "static",
       "import"
     ],
@@ -2109,10 +2101,10 @@
     "description": "자바 상수, 변수, 배열, 구조체, 클래스로 이어지는 개념 흐름을 성적 총점 계산 예제로 따라가며, 클래스가 자료와 메서드를 묶은 추상화라는 점과 객체 생성 과정을 정리했다.",
     "tags": [
       "Java",
-      "단편",
       "Class",
       "Array",
-      "Variable"
+      "Variable",
+      "Data Type"
     ],
     "fileName": "0068-37-java-core-concepts-summary",
     "regDate": "2017-05-25",
@@ -2126,7 +2118,6 @@
     "description": "Java 제네릭을 클래스와 메서드에 적용하는 기본 문법, 타입을 외부에서 정해 코드를 재사용하는 방법, extends로 타입을 제한해 잘못된 입력을 컴파일 시점에 막는 이유를 예제로 정리했다.",
     "tags": [
       "Java",
-      "단편",
       "Generic"
     ],
     "fileName": "0067-35-java-generic-2",
@@ -2141,7 +2132,6 @@
     "description": "Java 제네릭이 왜 필요한지 정수만 받던 클래스가 실수 입력에서 컴파일 오류를 내는 예제로 보여주고, 변수·배열·클래스에 이어 타입만 다른 중복 코드를 줄이려고 제네릭이 나온 배경을 정리했다.",
     "tags": [
       "Java",
-      "단편",
       "Generic"
     ],
     "fileName": "0066-34-java-generic-1",
@@ -2156,7 +2146,6 @@
     "description": "자바 가상 머신(JVM)을 이루는 클래스 영역, 자바 스택, 힙, 네이티브 메소드 스택 영역의 역할과 플랫폼별 JVM으로 Write Once Run Anywhere가 가능한 이유를 그림으로 정리했다.",
     "tags": [
       "Java",
-      "단편",
       "JVM"
     ],
     "fileName": "0065-33-jvm-architecture-overview",
@@ -2171,9 +2160,7 @@
     "description": "Windows 7에서 Java 개발을 위해 JAVA_HOME과 PATH 환경변수를 설정하는 방법과 이유를 정리했다. PATH와 CLASSPATH의 차이, javac로 확인하는 법, Hello World 실행까지 다룬다.",
     "tags": [
       "Java",
-      "단편",
-      "Environment",
-      "Variable"
+      "Environment Variables"
     ],
     "fileName": "0064-32-java-environment-variables-guide",
     "regDate": "2017-05-24",
@@ -2187,7 +2174,6 @@
     "description": "Java static 변수가 같은 클래스의 모든 객체가 공유하는 하나의 값이라는 점을 은행 이율 예제로 설명하고, 객체 없이 접근하는 방식과 static에 this가 없는 이유를 정리했다.",
     "tags": [
       "Java",
-      "단편",
       "static"
     ],
     "fileName": "0063-29-java-static",
@@ -2202,7 +2188,6 @@
     "description": "객체지향 개념과 추상 클래스, 캡슐화, 상속, 다형성 같은 용어를 알기 쉬운 디자인 패턴 책 기준으로 표로 정리하고, 캡슐화와 정보 은닉을 구분해야 하는 이유를 덧붙였다.",
     "tags": [
       "Java",
-      "단편",
       "OOP"
     ],
     "fileName": "0062-28-oop-concepts-and-terms",
@@ -2217,8 +2202,8 @@
     "description": "Java API 문서를 백과사전처럼 읽는 법을 Java SE 7 API 문서의 패키지 목록, java.lang 패키지, System 클래스의 필드와 메서드 설명을 따라가며 정리했다.",
     "tags": [
       "Java",
-      "단편",
-      "API"
+      "API",
+      "문서 읽기"
     ],
     "fileName": "0061-27-java-api-reference-mindset",
     "regDate": "2017-05-24",

@@ -6,7 +6,6 @@ publishedAt: '2017-12-19'
 updatedAt: '2017-12-19'
 tags:
   - JavaScript
-  - 단편
   - Encapsulation
   - Variable
   - information hiding

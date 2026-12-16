@@ -6,7 +6,6 @@ publishedAt: '2017-06-05'
 updatedAt: '2017-06-05'
 tags:
   - Java
-  - 단편
   - JavaFX
 status: needs-review
 ---

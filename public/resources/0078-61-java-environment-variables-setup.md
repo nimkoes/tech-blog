@@ -6,9 +6,7 @@ publishedAt: '2017-06-08'
 updatedAt: '2017-06-08'
 tags:
   - Java
-  - 단편
-  - Environment
-  - Variable
+  - Environment Variables
 status: needs-review
 ---
 java 개발을 하려면 환경변수를 설정해야한다.

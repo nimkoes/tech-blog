@@ -6,7 +6,6 @@ publishedAt: '2017-05-24'
 updatedAt: '2017-05-24'
 tags:
   - Java
-  - 단편
   - OOP
 status: needs-review
 ---

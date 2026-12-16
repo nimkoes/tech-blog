@@ -6,7 +6,6 @@ publishedAt: '2017-05-25'
 updatedAt: '2017-05-25'
 tags:
   - Java
-  - 단편
   - static
   - import
 status: needs-review

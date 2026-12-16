@@ -2,7 +2,7 @@ import type { PostContent, PostMeta } from '~/types/content';
 import { getBasePath, getSiteOrigin } from '~/utils/contentRepository';
 
 export const SITE_NAME = 'Nimkoes Tech Blog';
-export const SITE_TITLE = 'Nimkoes Tech Blog | 백엔드와 인프라를 기록하는 기술 블로그';
+export const SITE_TITLE = 'Nimkoes Tech Blog | 잊을만 할 때 꺼내보려고 기록합니다.';
 export const SITE_DESCRIPTION =
   '백엔드, 인프라, 소프트웨어 설계와 개발 경험을 쉬운 말로 정리하는 기술 블로그입니다.';
 export const SITE_LOCALE = 'ko_KR';

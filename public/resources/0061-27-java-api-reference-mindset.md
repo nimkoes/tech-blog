@@ -6,8 +6,8 @@ publishedAt: '2017-05-24'
 updatedAt: '2017-05-24'
 tags:
   - Java
-  - 단편
   - API
+  - 문서 읽기
 status: needs-review
 ---
 많은 사람들을 만나본게 아니라 확실히는 모르겠지만,

@@ -1196,8 +1196,8 @@
                 "fileName": "0061-27-java-api-reference-mindset",
                 "tags": [
                   "Java",
-                  "단편",
-                  "API"
+                  "API",
+                  "문서 읽기"
                 ]
               },
               {
@@ -1208,7 +1208,6 @@
                 "fileName": "0062-28-oop-concepts-and-terms",
                 "tags": [
                   "Java",
-                  "단편",
                   "OOP"
                 ]
               },
@@ -1220,7 +1219,6 @@
                 "fileName": "0063-29-java-static",
                 "tags": [
                   "Java",
-                  "단편",
                   "static"
                 ]
               },
@@ -1232,9 +1230,7 @@
                 "fileName": "0064-32-java-environment-variables-guide",
                 "tags": [
                   "Java",
-                  "단편",
-                  "Environment",
-                  "Variable"
+                  "Environment Variables"
                 ]
               },
               {
@@ -1245,7 +1241,6 @@
                 "fileName": "0065-33-jvm-architecture-overview",
                 "tags": [
                   "Java",
-                  "단편",
                   "JVM"
                 ]
               },
@@ -1257,7 +1252,6 @@
                 "fileName": "0066-34-java-generic-1",
                 "tags": [
                   "Java",
-                  "단편",
                   "Generic"
                 ]
               },
@@ -1269,7 +1263,6 @@
                 "fileName": "0067-35-java-generic-2",
                 "tags": [
                   "Java",
-                  "단편",
                   "Generic"
                 ]
               },
@@ -1281,10 +1274,10 @@
                 "fileName": "0068-37-java-core-concepts-summary",
                 "tags": [
                   "Java",
-                  "단편",
                   "Class",
                   "Array",
-                  "Variable"
+                  "Variable",
+                  "Data Type"
                 ]
               },
               {
@@ -1295,7 +1288,6 @@
                 "fileName": "0069-38-import-static-import-import-static",
                 "tags": [
                   "Java",
-                  "단편",
                   "static",
                   "import"
                 ]
@@ -1308,9 +1300,9 @@
                 "fileName": "0070-39-java-private-encapsulation-information-hiding",
                 "tags": [
                   "Java",
-                  "단편",
                   "Encapsulation",
-                  "information hiding"
+                  "information hiding",
+                  "Access Modifier"
                 ]
               },
               {
@@ -1321,7 +1313,6 @@
                 "fileName": "0072-48-java-functional-interface-lambda-part-1",
                 "tags": [
                   "Java",
-                  "단편",
                   "Lambda",
                   "Functional Interface",
                   "Interface",
@@ -1336,7 +1327,6 @@
                 "fileName": "0073-49-java-functional-interface-lambda-part-2",
                 "tags": [
                   "Java",
-                  "단편",
                   "Lambda",
                   "Functional Interface",
                   "Interface",
@@ -1351,7 +1341,6 @@
                 "fileName": "0074-51-java-annotation-guide-part-1",
                 "tags": [
                   "Java",
-                  "단편",
                   "Annotation"
                 ]
               },
@@ -1363,8 +1352,8 @@
                 "fileName": "0075-52-java-annotation-guide-part-2",
                 "tags": [
                   "Java",
-                  "단편",
-                  "Annotation"
+                  "Annotation",
+                  "Reflection"
                 ]
               },
               {
@@ -1375,7 +1364,6 @@
                 "fileName": "0076-54-javafx-mdi-multi-document-interface",
                 "tags": [
                   "Java",
-                  "단편",
                   "JavaFX"
                 ]
               },
@@ -1387,8 +1375,8 @@
                 "fileName": "0077-57-string-vs-stringbuilder-vs-stringbuffer",
                 "tags": [
                   "Java",
-                  "단편",
-                  "String"
+                  "String",
+                  "성능"
                 ]
               },
               {
@@ -1399,9 +1387,7 @@
                 "fileName": "0078-61-java-environment-variables-setup",
                 "tags": [
                   "Java",
-                  "단편",
-                  "Environment",
-                  "Variable"
+                  "Environment Variables"
                 ]
               },
               {
@@ -1412,8 +1398,8 @@
                 "fileName": "0079-64-java-class-object-relationship",
                 "tags": [
                   "Java",
-                  "단편",
-                  "Class"
+                  "Class",
+                  "OOP"
                 ]
               },
               {
@@ -1424,8 +1410,8 @@
                 "fileName": "0080-75-java-array-object-basics",
                 "tags": [
                   "Java",
-                  "단편",
-                  "Array"
+                  "Array",
+                  "Data Type"
                 ]
               },
               {
@@ -1436,8 +1422,8 @@
                 "fileName": "0081-77-why-use-java-interface",
                 "tags": [
                   "Java",
-                  "단편",
-                  "Interface"
+                  "Interface",
+                  "OOP"
                 ]
               },
               {
@@ -1448,8 +1434,8 @@
                 "fileName": "0108-264-java-autoboxing",
                 "tags": [
                   "Java",
-                  "단편",
-                  "AutoBoxing"
+                  "AutoBoxing",
+                  "성능"
                 ]
               }
             ]
@@ -1918,7 +1904,6 @@
                 "fileName": "0082-100-javascript-information-hiding-private-scope",
                 "tags": [
                   "JavaScript",
-                  "단편",
                   "Encapsulation",
                   "Variable",
                   "information hiding",

@@ -6,8 +6,8 @@ publishedAt: '2017-06-09'
 updatedAt: '2017-06-09'
 tags:
   - Java
-  - 단편
   - Class
+  - OOP
 status: needs-review
 ---
 나는 개인적으로 클래스와 객체를 설명할 때 붕어빵 틀을 비유하는걸 싫어한다.
