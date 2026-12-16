@@ -1,0 +1,141 @@
+.figure {
+  position: relative;
+  width: 100%;
+  margin: 1.6rem 0;
+  padding: 1.2rem 1rem;
+  // hidden은 실제 스크롤 범위가 없어도 스크롤 컨테이너를 만든다.
+  // clip으로 잘라 세로 휠 입력이 바로 페이지로 전달되게 한다.
+  overflow: clip;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--primary) 7%, transparent), transparent 38%), var(--surface-raised);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+
+  &::before {
+    position: absolute;
+    top: 0;
+    right: 1rem;
+    left: 1rem;
+    height: 2px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, transparent, var(--primary), transparent);
+    content: "";
+    opacity: 0.45;
+  }
+}
+
+.diagram {
+  width: 100%;
+
+  svg {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+    // Mermaid SVG는 읽기 전용이다. SVG가 휠 제스처의 입력 대상을
+    // 가로채지 않게 해 스크롤 방향을 바꿔도 페이지가 바로 움직이게 한다.
+    pointer-events: none;
+    user-select: none;
+
+    // Mermaid가 생성한 SVG 필터와 애니메이션은 정적인 블로그 그림에 필요 없다.
+    // 내부 style보다 우선하도록 여기에서도 전체 요소를 정적으로 고정한다.
+    * {
+      animation: none !important;
+      transition: none !important;
+      filter: none !important;
+    }
+  }
+
+  :global(.node rect),
+  :global(.node polygon),
+  :global(.node circle),
+  :global(.actor),
+  :global(.labelBox) {
+    filter: none;
+  }
+
+  :global(.mindmap-node rect),
+  :global(.mindmap-node path),
+  :global(.mindmap-node circle),
+  :global(.mindmap-node polygon) {
+    fill: var(--surface-overlay) !important;
+    stroke: var(--border-strong) !important;
+    stroke-width: 1.5px !important;
+    filter: none !important;
+  }
+
+  :global(.mindmap-node) {
+    filter: none !important;
+  }
+
+  :global(.mindmap-node line) {
+    stroke: none !important;
+  }
+
+  :global(.mindmap-node text),
+  :global(.mindmap-node span) {
+    color: var(--text) !important;
+    fill: var(--text) !important;
+  }
+
+  :global(.mindmap-node.section-root rect),
+  :global(.mindmap-node.section-root path),
+  :global(.mindmap-node.section-root circle),
+  :global(.mindmap-node.section-root polygon) {
+    fill: var(--primary) !important;
+    stroke: var(--primary) !important;
+  }
+
+  :global(.mindmap-node.section-root text),
+  :global(.mindmap-node.section-root span) {
+    color: #fff !important;
+    fill: #fff !important;
+    font-weight: var(--font-weight-semibold) !important;
+  }
+
+  :global(.edge),
+  :global([class*="section-edge-"]) {
+    stroke: var(--primary) !important;
+    stroke-width: 2px !important;
+    opacity: 0.62;
+  }
+}
+
+.loading {
+  padding: 1.5rem;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.error {
+  margin: 1.4rem 0;
+  padding: 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--blockquote-background);
+
+  p {
+    margin: 0 0 0.6rem;
+    color: var(--text-secondary);
+    font-size: var(--body-small);
+  }
+}
+
+@media (max-width: 768px) {
+  .figure {
+    margin: 1.25rem 0;
+    padding: 0.85rem 0.7rem;
+    border-radius: 10px;
+  }
+
+  .diagram {
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+
+    svg {
+      min-width: 560px;
+    }
+  }
+}

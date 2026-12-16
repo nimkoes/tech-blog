@@ -735,6 +735,26 @@
               "theory",
               "architecture"
             ]
+          },
+          {
+            "id": "50-03",
+            "displayName": "컴퓨팅적 사고",
+            "kind": "series",
+            "children": [
+              {
+                "id": "50-03-01",
+                "regDate": "2026-12-17",
+                "lastModifiedDate": "2026-12-17",
+                "displayName": "컴퓨팅적 사고는 무엇이고 왜 필요한가",
+                "fileName": "0153-computational-thinking",
+                "tags": [
+                  "Computer Science",
+                  "Computational Thinking",
+                  "Problem Solving",
+                  "Python"
+                ]
+              }
+            ]
           }
         ]
       },

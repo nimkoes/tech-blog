@@ -1,5 +1,21 @@
 [
   {
+    "title": "컴퓨팅적 사고는 무엇이고 왜 필요한가",
+    "description": "컴퓨팅적 사고의 뜻과 분해, 패턴 인식, 추상화, 알고리즘의 네 가지 핵심 요소를 살펴본다. 문제를 한 번 푸는 데서 그치지 않고 같은 문제가 다시 일어나지 않게 만드는 구조를 Python 실습과 함께 익힌다.",
+    "tags": [
+      "Computer Science",
+      "Computational Thinking",
+      "Problem Solving",
+      "Python"
+    ],
+    "fileName": "0153-computational-thinking",
+    "regDate": "2026-12-17",
+    "lastModifiedDate": "2026-12-17",
+    "status": "published",
+    "reviewedAt": "2026-12-17",
+    "readingTime": 23
+  },
+  {
     "title": "작업에 맞는 AI 모델은 어떻게 선택하는가",
     "description": "AI 모델을 품질, 비용, 속도, 컨텍스트 길이, 도구 사용 능력으로 비교하고 노력 수준으로 조정하는 방법을 살펴본다. Claude 최신 모델의 가격 계산, 선택 전략, 평가 기준과 Claude Code 설정을 실습으로 확인한다.",
     "tags": [

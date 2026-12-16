@@ -23,6 +23,7 @@ import ShareButton from './ShareButton';
 import GlossaryTerm from './GlossaryTerm';
 import { rehypeGlossaryTerms, type GlossaryEntry } from '~/utils/glossary';
 import HeadingBookmarkButton from '~/components/bookmarks/HeadingBookmarkButton';
+import MermaidDiagram from '~/components/common/MermaidDiagram';
 
 interface PostClientProps {
   document: PostMeta;
@@ -233,6 +234,11 @@ export default function PostClient({
         : '';
     const fallbackClassName = className || (dataLanguage ? `language-${dataLanguage}` : '');
     const resolvedClassName = blockCode.className || fallbackClassName;
+
+    if (/(^|\s)language-mermaid(?:\s|$)/.test(resolvedClassName || '')) {
+      return <MermaidDiagram chart={readReactNodeText(blockCode.children).trim()} />;
+    }
+
     return <CodeBlock className={resolvedClassName}>{blockCode.children}</CodeBlock>;
   };
 
