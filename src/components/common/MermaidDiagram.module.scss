@@ -1,8 +1,8 @@
 .figure {
   position: relative;
   width: 100%;
-  margin: 1.6rem 0;
-  padding: 1.2rem 1rem;
+  margin: 1.25rem 0;
+  padding: 0.75rem;
   // hidden은 실제 스크롤 범위가 없어도 스크롤 컨테이너를 만든다.
   // clip으로 잘라 세로 휠 입력이 바로 페이지로 전달되게 한다.
   overflow: clip;
@@ -26,11 +26,20 @@
 
 .diagram {
   width: 100%;
+  // Mermaid는 본문 밖에서 글자 간격 없이 라벨 크기를 잰다. 본문의 글자 간격을
+  // 물려받으면 그릴 때 글자가 넓어져 라벨이 잘리므로 기본 간격으로 되돌린다.
+  letter-spacing: normal;
+  // 본문 글자 크기 조절에 맞춰 커진 그림은 가로로 넘칠 수 있다.
+  overflow-x: auto;
+  overflow-y: hidden;
 
   svg {
     display: block;
+    // 본문 글자 크기 조절(TOC의 --reader-font-scale)과 같은 비율로 그림 전체를 확대한다.
+    zoom: var(--reader-font-scale, 1);
     width: 100%;
     max-width: 100%;
+    min-width: var(--diagram-min-width, 0px);
     height: auto;
     margin: 0 auto;
     // Mermaid SVG는 읽기 전용이다. SVG가 휠 제스처의 입력 대상을
@@ -124,8 +133,8 @@
 
 @media (max-width: 768px) {
   .figure {
-    margin: 1.25rem 0;
-    padding: 0.85rem 0.7rem;
+    margin: 1rem 0;
+    padding: 0.6rem 0.5rem;
     border-radius: 10px;
   }
 
@@ -135,7 +144,7 @@
     -webkit-overflow-scrolling: touch;
 
     svg {
-      min-width: 560px;
+      min-width: max(560px, var(--diagram-min-width, 0px));
     }
   }
 }

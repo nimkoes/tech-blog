@@ -29,7 +29,7 @@ sources:
 
 기업용 서버는 업무 규칙만 실행하지 않는다. 트랜잭션을 열고 닫고, 사용자의 권한을 확인하고, 데이터베이스 연결을 관리해야 한다. 여러 요청이 동시에 들어와도 데이터가 망가지지 않게 해야 한다.
 
-EJB(Enterprise JavaBeans)는 이런 공통 기능을 애플리케이션 서버가 맡도록 만든 Java 표준이다. 해결하려던 문제는 타당했지만, EJB 2.x에서는 업무 코드가 규격과 실행 환경에 강하게 묶였다. 작은 기능 하나에도 여러 인터페이스와 설정 파일이 필요했다.
+EJB(Enterprise JavaBeans)는 트랜잭션과 보안 같은 공통 기능을 애플리케이션 서버가 맡도록 만든 Java 표준이다. 해결하려던 문제는 타당했지만, EJB 2.x에서는 업무 코드가 규격과 실행 환경에 강하게 묶였다. 작은 기능 하나에도 여러 인터페이스와 설정 파일이 필요했다.
 
 Spring은 컨테이너가 공통 기능을 제공한다는 생각은 유지했다. 대신 업무 객체를 평범한 Java 객체로 두고, 의존성 주입과 AOP 프록시로 필요한 기능을 연결했다.
 
@@ -42,7 +42,7 @@ Spring은 컨테이너가 공통 기능을 제공한다는 생각은 유지했�
 5. EJB와 Spring의 트랜잭션 규칙
 6. 기존 EJB 코드를 옮길 때 확인할 항목
 
-예제는 Spring Boot 4.0.10, Spring Framework 7.0.11, Java 21, Kotlin 2.2.21을 기준으로 한다. Jakarta Enterprise Beans는 안정 명세인 4.0을 기준으로 설명한다. EJB 2.x 코드는 역사적 구조를 보여 주기 위한 예제다.
+예제의 기준 버전은 Spring Boot 4.0.10, Spring Framework 7.0.11, Java 21, Kotlin 2.2.21이다. Jakarta Enterprise Beans는 안정 명세인 4.0을 기준으로 설명한다. EJB 2.x 코드는 역사적 구조를 보여 주기 위한 예제다.
 
 # EJB는 어떤 문제를 해결하려 했는가
 
@@ -60,7 +60,7 @@ EJB는 이 기능을 애플리케이션 서버의 EJB 컨테이너가 제공하�
 
 ![EJB 컨테이너와 Spring 컨테이너가 업무 객체 앞에서 공통 기능을 적용하지만 객체가 규격에 결합되는 정도는 다른 구조](/tech-blog/resources/images/spring-ecosystem/redraw/0150-01.svg)
 
-EJB와 Spring 모두 컨테이너를 사용한다. 가장 큰 차이는 업무 객체가 컨테이너의 규격에 얼마나 묶이는가다.
+EJB와 Spring 모두 컨테이너를 사용한다. 그렇다면 두 기술은 무엇이 다를까. 가장 큰 차이는 업무 객체가 컨테이너의 규격에 얼마나 묶이는가다.
 
 ## EJB의 주요 빈
 
@@ -77,7 +77,7 @@ EJB와 Spring 모두 컨테이너를 사용한다. 가장 큰 차이는 업무 �
 
 # EJB 2.x는 왜 복잡했는가
 
-EJB 2.x에서 원격으로 호출할 수 있는 환율 변환기를 만든다고 가정한다. 업무 기능은 달러를 엔으로 바꾸는 메서드 하나다. 하지만 클라이언트가 이 메서드를 호출하려면 여러 구성 요소가 필요하다.
+EJB 2.x에서 원격으로 호출할 수 있는 환율 변환기를 만든다고 가정해 보자. 업무 기능은 달러를 엔으로 바꾸는 메서드 하나다. 하지만 클라이언트가 이 메서드를 호출하려면 여러 구성 요소가 필요하다.
 
 ## 원격 인터페이스
 
@@ -182,7 +182,7 @@ JNDI는 이름으로 서버 자원을 찾는 표준 API다. `PortableRemoteObjec
 | 직접 조회 | JNDI `lookup`, `narrow`, `create` | 객체를 찾는 코드가 업무 코드에 섞인다. |
 | 컨테이너 의존 테스트 | 애플리케이션 서버에 배포 | 작은 로직도 빠르게 확인하기 어렵다. |
 
-EJB 3.0을 정의한 JSR 220도 이런 복잡성을 줄이는 것을 주요 목표로 삼았다. 구현 인터페이스와 콜백 메서드를 줄이고, 배포 서술자를 선택 사항으로 만들고, POJO에 가까운 프로그래밍 모델을 도입했다.
+EJB 3.0을 정의한 JSR 220도 EJB 2.x의 복잡성을 줄이는 것을 주요 목표로 삼았다. 구현 인터페이스와 콜백 메서드를 줄이고, 배포 서술자를 선택 사항으로 만들고, POJO에 가까운 프로그래밍 모델을 도입했다.
 
 # Spring은 무엇을 다르게 했는가
 
@@ -241,7 +241,7 @@ Spring은 트랜잭션과 보안 같은 공통 기능을 업무 코드에 직접
   → 실제 서비스 객체
 ```
 
-EJB 컨테이너도 호출을 가로채 트랜잭션을 적용한다. Spring이 달랐던 점은 이런 기능을 특정 서버 규격에 묶이지 않은 POJO에도 적용했다는 것이다.
+EJB 컨테이너도 호출을 가로채 트랜잭션을 적용한다. Spring이 달랐던 점은 트랜잭션과 보안 같은 기능을 특정 서버 규격에 묶이지 않은 POJO에도 적용했다는 것이다.
 
 ![EJB 2.x의 JNDI 조회와 원격 객체 경로를 Spring의 생성자 주입과 프록시 경로로 비교한 그림](/tech-blog/resources/images/spring-ecosystem/redraw/0150-02.svg)
 
@@ -298,7 +298,7 @@ EJB 2.x에 비하면 코드가 크게 단순해졌다.
 
 # 같은 기능을 Spring으로 구현한다
 
-Spring Boot에서 환율 변환 API를 만든다. 서비스는 Spring에 직접 의존하지 않는 계산 로직을 가진다.
+Spring Boot로 환율 변환 API를 만들어 보자. 서비스는 Spring에 직접 의존하지 않는 계산 로직을 가진다.
 
 ## Java
 
@@ -415,10 +415,10 @@ EJB와 Spring은 선언적 트랜잭션을 제공한다. 메서드에 필요한 
 | 예외 | EJB | Spring |
 |---|---|---|
 | 시스템 예외 또는 `RuntimeException` | 기본 롤백 | 기본 롤백 |
-| 애플리케이션 예외 또는 체크 예외 | 기본적으로 커밋 가능 | 기본적으로 커밋 |
+| 애플리케이션 예외 또는 체크 예외 | 기본 설정에서 커밋 가능 | 기본 설정에서 커밋 |
 | 체크 예외도 롤백할 때 | `@ApplicationException(rollback = true)` | `@Transactional(rollbackFor = ...)` |
 
-Spring은 기본 설정에서 `RuntimeException`과 `Error`가 발생하면 롤백한다. 체크 예외는 기본 롤백 대상이 아니다. 이 규칙은 Spring 공식 문서에 명시되어 있다.
+Spring은 기본 설정에서 `RuntimeException`과 `Error`가 발생하면 롤백한다. 체크 예외는 기본 롤백 대상이 아니다. Spring 공식 문서에 명시된 규칙이다.
 
 다음 예외는 `Exception`을 직접 상속하므로 체크 예외다.
 
@@ -476,7 +476,7 @@ fun transfer(fromId: Long, toId: Long, amount: Long) {
 }
 ```
 
-업무 예외를 `RuntimeException`의 하위 타입으로 통일할지, 체크 예외마다 `rollbackFor`를 선언할지 팀 규칙으로 정해야 한다.
+팀 규칙으로 정할 것이 있다. 업무 예외를 `RuntimeException`의 하위 타입으로 통일할지, 체크 예외마다 `rollbackFor`를 선언할지다.
 
 # POJO는 테스트 방법을 바꿨다
 
@@ -537,13 +537,13 @@ EJB 애노테이션을 비슷한 Spring 애노테이션으로 바꾸는 것만�
 | Message-Driven Bean | `@JmsListener`, `@KafkaListener` | 재시도, 중복 처리, 트랜잭션 경계를 확인한다. |
 | `@Remote` | HTTP API 또는 메시지 | 네트워크 실패와 재시도 정책을 다시 설계한다. |
 
-Spring Framework 6.0에서는 전용 EJB 접근 기능과 오래된 RPC 방식의 원격 호출 지원이 제거됐다. 기존 EJB를 꼭 조회해야 한다면 공식 안내처럼 JNDI를 `JndiObjectFactoryBean`이나 `<jee:jndi-lookup>`으로 직접 사용한다.
+Spring Framework 6.0에서는 전용 EJB 접근 기능과 오래된 RPC 방식의 원격 호출 지원이 제거됐다. 기존 EJB를 꼭 조회해야 한다면 공식 안내를 따른다. JNDI를 `JndiObjectFactoryBean`이나 `<jee:jndi-lookup>`으로 직접 사용하라는 안내다.
 
 ## 자주 생기는 실수
 
 ### 예외가 발생했는데 일부 데이터가 저장된다
 
-EJB의 `@ApplicationException(rollback = true)`를 옮기면서 Spring의 `rollbackFor`를 빠뜨린 경우가 많다. 예외 타입과 트랜잭션 로그를 함께 확인한다.
+EJB의 `@ApplicationException(rollback = true)`를 옮길 때 Spring의 `rollbackFor`를 빠뜨린 경우가 많다. 예외 타입과 트랜잭션 로그를 함께 확인한다.
 
 ### 예약 작업이 서버 재시작 뒤 사라진다
 

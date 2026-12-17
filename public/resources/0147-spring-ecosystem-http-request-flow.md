@@ -27,7 +27,7 @@ sources:
 ---
 # 개요
 
-Spring을 처음 접하면 Spring Framework, Spring Boot, Spring Data, Spring Security 같은 이름이 한꺼번에 등장한다. 각 이름이 어떤 관계인지 모르면 의존성을 고르거나 오류가 발생한 위치를 찾기 어렵다.
+Spring을 처음 접하면 이름이 한꺼번에 등장한다. Spring Framework, Spring Boot, Spring Data, Spring Security 등이다. 각 이름이 어떤 관계인지 모르면 의존성을 고르거나 오류가 발생한 위치를 찾기 어렵다.
 
 Spring은 하나의 라이브러리가 아니다. Spring Framework를 기반으로 여러 프로젝트가 함께 동작하는 생태계다. Spring Boot는 이 생태계의 기술을 빠르게 조립하고 실행할 수 있게 돕는다.
 
@@ -40,7 +40,7 @@ Spring은 하나의 라이브러리가 아니다. Spring Framework를 기반으�
 5. Spring MVC와 WebFlux의 차이
 6. Java와 Kotlin으로 실행하는 작은 Spring Boot 애플리케이션
 
-예제는 2026년 11월 23일에 확인한 Spring Boot 4.0.10, Spring Framework 7.0.11, Java 21을 기준으로 한다. Spring Boot 4.0 계열은 Java 17 이상이 필요하다. 최신 Spring Boot 계열은 달라질 수 있으므로 새 프로젝트를 시작할 때는 공식 문서를 다시 확인해야 한다.
+예제는 2026년 11월 23일에 확인한 버전을 기준으로 한다. Spring Boot 4.0.10, Spring Framework 7.0.11, Java 21이다. Spring Boot 4.0 계열은 Java 17 이상이 필요하다. 최신 Spring Boot 계열은 달라질 수 있으므로 새 프로젝트를 시작할 때는 공식 문서를 다시 확인해야 한다.
 
 # Spring은 하나의 라이브러리가 아니다
 
@@ -108,7 +108,7 @@ Spring 컨테이너는 애플리케이션 객체를 만들고 연결하고 관�
 
 ![개발자 코드의 애노테이션을 읽은 Spring 컨테이너가 OrderController, OrderService, OrderRepository 빈을 만들고 생성자 의존 관계로 연결하는 구조](/tech-blog/resources/images/spring-ecosystem/redraw/0147-01.svg)
 
-`@Component`, `@Service`, `@Controller`, `@Repository` 같은 애노테이션을 붙이면 컴포넌트 스캔이 클래스를 찾아 빈으로 등록한다. 생성자에 다른 빈이 필요하면 Spring 컨테이너가 알맞은 빈을 찾아 넣는다.
+`@Component`, `@Service`, `@Controller`, `@Repository` 애노테이션을 붙인다. 그러면 컴포넌트 스캔이 클래스를 찾아 빈으로 등록한다. 생성자에 다른 빈이 필요하면 Spring 컨테이너가 알맞은 빈을 찾아 넣는다.
 
 Spring 빈의 기본 범위는 싱글톤이다. 애플리케이션에서 빈 하나를 만들어 여러 요청이 함께 사용한다. 따라서 서비스 빈의 필드에 현재 사용자처럼 요청마다 바뀌는 값을 저장하면 안 된다.
 
@@ -126,7 +126,7 @@ Spring Boot는 이 준비 작업을 줄인다.
 | 실행 가능한 jar | `java -jar` 명령으로 실행할 수 있는 파일을 만든다. |
 | 운영 지원 | 상태 확인, 메트릭, 설정 바인딩 같은 기능을 제공한다. |
 
-예를 들어 `spring-boot-starter-webmvc`를 추가하면 Spring MVC, 내장 Tomcat, JSON 변환에 필요한 라이브러리가 함께 들어온다. Spring Boot는 이 라이브러리가 있는 것을 보고 `DispatcherServlet`과 요청 매핑에 필요한 빈을 자동으로 설정한다.
+예를 들어 `spring-boot-starter-webmvc`를 추가하면 라이브러리가 함께 들어온다. Spring MVC, 내장 Tomcat, JSON 변환에 필요한 라이브러리다. Spring Boot는 이 라이브러리가 있는 것을 보고 `DispatcherServlet`과 요청 매핑에 필요한 빈을 자동으로 설정한다.
 
 # Spring 생태계는 문제별 프로젝트로 나뉜다
 
@@ -247,7 +247,7 @@ Spring은 두 가지 웹 스택을 제공한다.
 |---|---|---|
 | 기반 | Servlet API | Reactive Streams, Reactor |
 | 기본 서버 | Tomcat | Reactor Netty |
-| 일반적인 코드 흐름 | 동기·명령형 | 비동기·리액티브 |
+| 일반적인 코드 흐름 | 동기, 명령형 | 비동기, 리액티브 |
 | 대표 반환 타입 | 객체, `ResponseEntity` | `Mono`, `Flux` |
 | 잘 맞는 상황 | 일반적인 웹 API와 블로킹 데이터 접근 | 많은 동시 연결과 논블로킹 I/O |
 
@@ -255,7 +255,7 @@ WebFlux를 사용한다고 모든 요청이 자동으로 빨라지는 것은 아
 
 # 가장 작은 Spring Boot 애플리케이션 실행하기
 
-Spring Initializr에서 Java 21, Gradle Kotlin, Spring Boot 4.0.10, Spring Web을 선택하면 다음과 같은 프로젝트를 만들 수 있다.
+Spring Initializr에서 Java 21, Gradle Kotlin, Spring Boot 4.0.10, Spring Web을 선택한다. 다음과 같은 프로젝트가 만들어진다.
 
 ## Java 프로젝트 설정
 
@@ -291,7 +291,7 @@ tasks.withType<Test> {
 }
 ```
 
-Spring Boot 3.x까지 널리 사용한 `spring-boot-starter-web`은 Spring Boot 4.0에서 `spring-boot-starter-webmvc`로 이름이 바뀌었다. 이전 이름도 당분간 사용할 수 있지만 공식 마이그레이션 가이드는 새 이름 사용을 권장한다.
+Spring Boot 3.x까지 널리 쓴 `spring-boot-starter-web`은 Spring Boot 4.0에서 `spring-boot-starter-webmvc`로 이름이 바뀌었다. 이전 이름도 당분간 사용할 수 있지만 공식 마이그레이션 가이드는 새 이름 사용을 권장한다.
 
 ## Java 코드
 
@@ -707,7 +707,7 @@ class BeanInspector implements CommandLineRunner {
 }
 ```
 
-빈 개수는 의존성과 자동 설정에 따라 달라진다. `dispatcherServlet`과 `requestMappingHandlerMapping`은 Spring Boot 자동 설정이 만든 대표적인 빈이다. `OrderService`를 두 번 조회한 결과는 같은 객체다. 기본 빈 범위가 싱글톤이기 때문이다.
+빈 개수는 의존성과 자동 설정에 따라 달라진다. `dispatcherServlet`과 `requestMappingHandlerMapping`은 Spring Boot 자동 설정이 만든 빈이다. `OrderService`를 두 번 조회한 결과는 같은 객체다. 기본 빈 범위가 싱글톤이기 때문이다.
 
 # 버전에 따라 달라지는 부분
 
@@ -752,7 +752,7 @@ Jackson 3에서는 주요 패키지가 `com.fasterxml.jackson`에서 `tools.jack
 1. Spring Framework는 컨테이너, 트랜잭션, MVC 같은 기반 기능을 제공한다. Spring Boot는 스타터, 자동 설정, 내장 서버로 Spring Framework 애플리케이션을 빠르게 구성하고 실행하게 돕는다.
 2. 빈(Bean)이라고 부른다.
 3. 실행되지 않는다. 요청이 `DispatcherServlet`에 도달하기 전에 종료된다.
-4. 필터는 `DispatcherServlet` 앞에서, 인터셉터는 그 안에서 컨트롤러 호출 전후에 동작한다.
+4. 필터는 `DispatcherServlet` 앞에서, 인터셉터는 `DispatcherServlet` 안에서 컨트롤러 호출 전후에 동작한다.
 5. 여러 요청이 같은 객체를 공유하므로 한 요청이 저장한 값을 다른 요청이 읽거나 덮어쓸 수 있다.
 
 </details>

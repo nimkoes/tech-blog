@@ -26,6 +26,13 @@ const ACTIVE_OFFSET = 112;
 const FONT_SIZE_STORAGE_KEY = 'post-font-size-step';
 const MIN_FONT_SIZE_STEP = -5;
 const MAX_FONT_SIZE_STEP = 5;
+
+// 본문은 단계마다 1px씩 커진다. Mermaid SVG는 16px 기준으로 그려지므로 같은 비율로 확대하도록 배율도 함께 둔다.
+function applyReaderFontStep(step: number) {
+  const root = document.documentElement.style;
+  root.setProperty('--reader-font-adjust', `${step}px`);
+  root.setProperty('--reader-font-scale', String(1 + step / 16));
+}
 const PANEL_CLOSE_DRAG_DISTANCE = 72;
 
 function groupToc(toc: TocItem[]): TocGroup[] {
@@ -77,13 +84,13 @@ export default function TOC({ toc }: TOCProps) {
       ? Math.min(MAX_FONT_SIZE_STEP, Math.max(MIN_FONT_SIZE_STEP, stored))
       : 0;
     setFontSizeStep(nextStep);
-    document.documentElement.style.setProperty('--reader-font-adjust', `${nextStep}px`);
+    applyReaderFontStep(nextStep);
   }, []);
 
   const changeFontSize = (nextStep: number) => {
     const boundedStep = Math.min(MAX_FONT_SIZE_STEP, Math.max(MIN_FONT_SIZE_STEP, nextStep));
     setFontSizeStep(boundedStep);
-    document.documentElement.style.setProperty('--reader-font-adjust', `${boundedStep}px`);
+    applyReaderFontStep(boundedStep);
     window.localStorage.setItem(FONT_SIZE_STORAGE_KEY, String(boundedStep));
   };
 

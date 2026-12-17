@@ -3,7 +3,7 @@ title: Transformer와 Attention은 문맥을 어떻게 계산하는가
 description: >-
   Transformer가 토큰을 임베딩으로 바꾸고 Self-Attention으로 문맥을 섞는 과정을 Query, Key, Value와 softmax 계산으로 살펴본다. 멀티헤드 어텐션, 위치 인코딩, 인과 마스크, 긴 컨텍스트의 계산량과 context rot을 Java와 Kotlin 예제로 확인한다.
 publishedAt: '2026-11-25'
-updatedAt: '2026-11-25'
+updatedAt: '2026-12-17'
 tags:
   - AI
   - LLM
@@ -11,7 +11,7 @@ tags:
   - Attention
   - Context Window
 status: published
-reviewedAt: '2026-11-25'
+reviewedAt: '2026-12-17'
 sources:
   - 'https://arxiv.org/abs/1706.03762'
   - 'https://arxiv.org/html/1706.03762v7'
@@ -19,407 +19,352 @@ sources:
   - 'https://platform.claude.com/docs/en/about-claude/glossary'
   - 'https://platform.claude.com/docs/en/models/overview'
   - 'https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices'
-  - 'https://www.anthropic.com/research/effective-context-engineering-for-ai-agents'
+  - 'https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents'
   - 'https://code.claude.com/docs/en/best-practices'
 ---
-# 개요
+# Transformer와 Attention은 문맥을 어떻게 계산하는가
 
-앞선 글에서는 모델이 구조와 파라미터의 묶음이고, 추론할 때는 학습된 파라미터를 읽어 다음 토큰을 계산한다는 점을 살펴봤다.
+> AI 실무 03 / 45, 파트 1. AI와 모델의 기초
 
-이번에는 모델 안쪽으로 한 단계 더 들어간다. 같은 단어도 주변 문장에 따라 뜻이 달라지는 이유와, LLM이 문장 안의 관계를 어떤 계산으로 처리하는지 알아본다.
+## 0. 한눈에 보기
 
-핵심은 Transformer와 Attention이다.
+- **Transformer**(트랜스포머: 토큰 사이의 관계를 Attention으로 계산해 문맥을 처리하는 신경망 구조)는 2017년 논문 「Attention Is All You Need」에서 제안되었다. 오늘날 많은 **LLM**(Large Language Model, 대규모 언어 모델: 아주 많은 파라미터를 가지고 대량의 글로 학습한 언어 모델)이 Transformer 계열 구조를 바탕으로 한다.
+- **Attention**(어텐션: 토큰 하나를 처리할 때 다른 토큰의 정보를 얼마만큼 섞을지 비중을 계산하는 연산)은 세 단계로 설명할 수 있다. 관련도 점수를 매기고, 점수를 합이 1인 비중으로 바꾸고, 비중대로 정보를 섞는다.
+- Attention은 입력 안의 모든 토큰 쌍을 비교한다. 토큰이 n개이면 쌍은 n²개이다. 그래서 입력이 길어질수록 계산량이 빠르게 늘어난다.
+- Claude API 공식 문서는 토큰 수가 늘어나면 정확도와 회수율이 떨어진다고 적는다. 떨어지는 현상의 이름은 **context rot**(컨텍스트 부패: 컨텍스트가 길어질수록 모델이 컨텍스트 안의 정보를 정확히 찾아 쓰는 능력이 떨어지는 현상)이다. "많이 넣을수록 좋다"가 아닌 이유다.
+- 레시피 네 가지로 직접 확인한다.
+  1. "주문 취소 후 환불은 결제 수단으로 돌아간다" 문장으로 Attention 가중치 표를 손으로 만들고 Java로 검산하기
+  2. 토큰 3개짜리 Self-Attention을 Java와 Kotlin으로 계산하고, 인과 마스크를 켰을 때 무엇이 바뀌는지 보기
+  3. 토큰 수가 늘 때 비교 쌍이 얼마나 늘어나는지 숫자로 보기
+  4. 긴 자료를 Claude에게 줄 때 공식 문서가 권하는 배치로 프롬프트 쓰기
 
-- Transformer는 토큰 사이의 관계를 Attention으로 계산하는 신경망 구조다.
-- Attention은 관련도 점수를 매기고, 합이 1인 비중으로 바꾸고, 그 비중대로 정보를 섞는다.
-- Self-Attention은 같은 입력 안의 토큰들이 서로를 참고하게 한다.
-- 글을 생성하는 모델은 인과 마스크로 아직 만들지 않은 뒤쪽 토큰을 보지 못하게 한다.
-- 표준 Self-Attention에서 토큰이 `n`개라면 비교 관계는 `n²`개로 늘어난다.
-- 컨텍스트 창이 크더라도 관련 없는 정보를 모두 넣는 것이 항상 유리하지는 않다.
+## 1. 목표
 
-이 글에서는 다음 내용을 순서대로 확인한다.
+> 원전 대응: Claude Code 101 의 학습 목표 중 직접 대응하는 항목은 없다. "Understand how the agentic loop, context window, tools, and permissions work together"(8~10장)에 나오는 컨텍스트 창을 이해하기 위한 바탕 개념이다.
 
-1. 토큰이 숫자 벡터로 바뀌는 과정
-2. Query, Key, Value로 Attention을 계산하는 방법
-3. 멀티헤드 어텐션과 위치 인코딩의 역할
-4. 인코더, 디코더, 인과 마스크의 차이
-5. 긴 컨텍스트에서 계산량과 정보 회수율이 달라지는 이유
-6. Java와 Kotlin으로 직접 확인하는 네 가지 예제
+이 장을 마치면 다음을 할 수 있다.
 
-예제의 점수와 벡터는 계산을 설명하기 위해 정한 값이다. 실제 모델의 내부 값을 가져온 것이 아니다. 출력은 OpenJDK 21.0.6과 Kotlin 2.2.20에서 확인했다.
+1. Attention이 문장 안의 단어 관계를 계산하는 방식을 비유 없이 "점수 매기기, 비중으로 바꾸기, 섞기" 세 단계로 설명할 수 있다.
+2. 임베딩, Self-Attention, Query와 Key와 Value, 멀티헤드 어텐션, 위치 정보가 하는 일을 한 문장씩 말할 수 있다.
+3. 인코더와 디코더의 차이와, 글을 생성하는 모델이 앞쪽 토큰만 보도록 막는 인과 마스크의 역할을 설명할 수 있다.
+4. 컨텍스트가 길어질수록 계산량과 집중도가 문제 되는 이유를 n² 관계와 공식 문서의 context rot 설명으로 말할 수 있다.
+5. 긴 자료를 프롬프트에 넣을 때 자료를 위에, 질문을 아래에 두는 이유를 설명하고 실제로 자료를 위에, 질문을 아래에 두고 쓸 수 있다.
 
-# 문맥은 단어 하나만으로 정해지지 않는다
+## 2. 먼저 알아둘 것
 
-다음 두 문장을 보자.
+2장에서 모델은 **파라미터**(parameter: 모델이 학습으로 정한 숫자 값. 모델의 지식과 능력이 숫자들에 담김)의 묶음이고, **추론**(inference: 학습을 마친 모델에 입력을 넣어 출력을 얻는 일)은 입력을 받아 다음 토큰을 하나씩 만들어 내는 일이라고 배웠다. 이 장은 모델 안에서 입력이 어떻게 처리되는지 설명한다.
+
+컴퓨터는 글자를 그대로 계산하지 못한다. 글은 먼저 **토큰**(token: 모델이 글을 처리하는 작은 단위. 단어 전체일 수도, 단어 일부일 수도 있음)으로 나뉜다. 토큰이 무엇이고 어떻게 나뉘는지는 4장에서 자세히 다룬다. 이 장에서는 "글은 토큰의 줄로 바뀐다"는 사실만 알면 충분하다.
+
+문장의 뜻은 단어 하나만 보고 정해지지 않는다. 다음 두 문장을 보자.
 
 ```text
 주문 취소 후 환불은 결제 수단으로 돌아간다.
 쿠폰 환불은 다음 주문에서 쓸 수 있는 적립금으로 돌아간다.
 ```
 
-두 문장 모두 “환불은 … 돌아간다”라는 구조를 가진다. 첫 문장에서 돈이 돌아가는 곳은 결제 수단이고, 두 번째 문장에서는 적립금이다.
+두 문장 모두 "환불은 ... 돌아간다" 구조다. 그런데 첫 문장에서 돈이 돌아가는 곳은 "결제 수단"이고, 둘째 문장에서는 "적립금"이다. "돌아간다"라는 단어의 뜻을 정하려면 문장 안의 다른 단어를 함께 봐야 한다. 사람은 문장 안의 다른 단어를 함께 보는 일을 자연스럽게 한다. 모델이 같은 일을 하도록 만든 계산 장치가 Attention이다.
 
-`돌아간다`라는 단어 하나만 봐서는 이 차이를 알 수 없다. 주변의 `결제 수단`, `적립금`, `쿠폰`을 함께 봐야 한다.
+Transformer 이전에 문장을 처리하던 대표 구조는 **RNN**(Recurrent Neural Network, 순환 신경망: 토큰을 앞에서부터 하나씩 차례로 읽으며 이전까지의 정보를 다음 단계로 넘기는 신경망)이었다. RNN은 토큰을 순서대로 하나씩 처리하므로, 멀리 떨어진 단어 사이의 관계를 전달하려면 여러 단계를 거쳐야 한다. 원 논문은 단어 사이의 관계 전달을 Attention만으로 푸는 구조를 제안했다.
 
-Transformer 이전에는 문장을 처리할 때 RNN이 널리 사용됐다. RNN은 토큰을 앞에서부터 하나씩 읽으며 이전 단계의 정보를 다음 단계로 넘긴다. 멀리 떨어진 단어의 관계를 전달하려면 여러 단계를 거쳐야 하고, 앞 계산이 끝나야 다음 계산을 할 수 있다.
+이 장에는 수식이 몇 개 나온다. 수식을 외울 필요는 없다. 레시피에서 같은 계산을 Java로 실행해 보면서, 수식이 "곱하고, 더하고, 나누는" 평범한 계산이라는 점을 확인한다.
 
-2017년 「Attention Is All You Need」 논문은 순환 구조 없이 Attention을 중심으로 문장을 처리하는 Transformer를 제안했다.
+## 3. 핵심 개념
 
-# Transformer의 전체 흐름
+### 3.1 큰 그림: 토큰이 다음 토큰이 되기까지
 
-글이 다음 토큰으로 바뀌는 흐름을 먼저 보면 다음과 같다.
+먼저 전체 흐름을 보자. 세부 사항은 3.2절부터 하나씩 푼다.
 
-```text
-입력 글
-  ↓
-토큰으로 분리
-  ↓
-각 토큰을 임베딩 벡터로 변환
-  ↓
-위치 정보 추가
-  ↓
-Self-Attention과 피드포워드 계산
-  ↓
-같은 구조를 여러 층 반복
-  ↓
-다음 토큰 후보마다 확률 계산
-  ↓
-토큰 하나를 고르고 입력 끝에 추가
-  ↓
-다음 토큰을 만들기 위해 반복
+```mermaid
+flowchart LR
+    T["입력 글<br/>주문 취소 후 환불은"] --> K["토큰으로 나눔<br/>(4회차)"]
+    K --> E["임베딩<br/>토큰마다 숫자 벡터"]
+    E --> P["위치 정보 더하기"]
+    P --> L["층 하나<br/>Self-Attention<br/>피드포워드"]
+    L -->|"같은 구조를 여러 층 반복"| L
+    L --> O["다음 토큰 후보별 확률"]
+    O --> N["토큰 하나 고름<br/>입력 끝에 붙이고 다시 반복"]
 ```
 
-원 논문의 기본 Transformer는 인코더와 디코더에 같은 구조의 층을 각각 6개씩 쌓았다. 층 하나에는 Attention과 피드포워드 계산이 들어간다.
+다이어그램 설명: 입력 글은 토큰으로 나뉘고, 토큰마다 숫자 벡터(임베딩)가 붙는다. 벡터에 위치 정보를 더한 뒤 여러 층을 통과한다. 층마다 Self-Attention이 토큰끼리 정보를 섞고, 피드포워드 계산이 토큰 하나하나의 벡터를 다듬는다. 마지막 층의 결과로 다음 토큰 후보마다 확률을 매기고, 토큰 하나를 고른다. 고른 토큰을 입력 끝에 붙여 같은 과정을 반복하면 글이 한 토큰씩 늘어난다.
 
-Attention은 토큰끼리 정보를 주고받게 한다. 피드포워드 네트워크는 다른 토큰을 섞지 않고 각 토큰의 벡터를 따로 변환한다.
+원 논문의 기본 모델은 같은 구조의 층을 인코더 쪽에 6개, 디코더 쪽에 6개 쌓았다(논문 3.1절의 "a stack of N = 6 identical layers"). 층 하나에는 Attention 부분과 **피드포워드**(feed-forward network: 토큰 하나의 벡터를 다른 토큰과 섞지 않고 혼자 변환하는 작은 신경망) 부분이 들어 있다. 토큰끼리 정보를 주고받는 곳은 Attention 부분뿐이다.
 
-원 논문의 층 수와 벡터 크기는 2017년 번역 모델의 설정이다. 현재 상용 LLM의 내부 층 수와 구조를 같은 값이라고 보면 안 된다.
+### 3.2 임베딩: 토큰을 숫자 벡터로 바꾸기
 
-# 임베딩은 토큰을 숫자로 바꾼다
+**벡터**(vector: 숫자 여러 개를 순서대로 늘어놓은 것. 예를 들어 `[0.2, -1.3, 0.7]`)는 계산의 기본 재료다. **임베딩**(embedding: 토큰 하나를 학습으로 정해진 숫자 벡터로 바꾼 것)은 토큰마다 벡터 하나를 붙이는 표와 같다. 원 논문은 다음처럼 적었다.
 
-컴퓨터는 글자를 그대로 계산하지 못한다. 먼저 글을 토큰으로 나누고, 각 토큰을 숫자 벡터로 바꾼다.
+> "learned embeddings to convert the input tokens and output tokens to vectors of dimension d_model"
 
-벡터는 숫자를 순서대로 나열한 것이다.
+> 풀이: 학습된 임베딩으로 입력 토큰과 출력 토큰을 d_model 차원의 벡터로 바꾼다.
 
-```text
-[0.2, -1.3, 0.7]
-```
+원 논문의 기본 모델에서 `d_model` 은 512이다. 즉 토큰 하나가 숫자 512개짜리 벡터가 된다.
 
-벡터에 들어 있는 숫자의 개수를 차원이라고 한다. 원 논문의 기본 모델은 `d_model = 512`를 사용했다. 토큰 하나를 숫자 512개로 표현했다는 뜻이다.
+임베딩 벡터의 숫자는 사람이 정하지 않는다. 학습 과정에서 다음 토큰을 잘 맞히는 방향으로 조금씩 바뀌며 정해진다. 학습이 끝나면 비슷한 맥락에서 쓰이는 토큰은 비슷한 벡터를 갖는 경향이 생긴다.
 
-토큰을 벡터로 바꾼 결과를 임베딩이라고 한다. 임베딩 값은 사람이 직접 작성하지 않는다. 다음 토큰을 잘 맞히는 방향으로 학습되며, 비슷한 문맥에서 사용되는 토큰은 비슷한 벡터를 갖는 경향이 생긴다.
+임베딩만으로는 문맥을 알 수 없다. 2절의 두 문장에서 "돌아간다"는 처음에는 같은 임베딩 벡터에서 출발한다. 첫 문장의 "돌아간다"와 둘째 문장의 "돌아간다"가 서로 다른 벡터가 되려면, 주변 토큰의 정보를 섞어 넣는 계산이 필요하다. 주변 토큰의 정보를 섞는 계산이 다음 절의 Self-Attention이다.
 
-임베딩만으로는 현재 문장의 문맥이 반영되지 않는다. 앞의 두 문장에 나온 `돌아간다`는 처음에는 같은 임베딩에서 시작한다. 주변 토큰의 정보를 섞은 다음에야 서로 다른 문맥의 벡터가 된다.
+### 3.3 Self-Attention: 점수 매기기, 비중으로 바꾸기, 섞기
 
-이 작업을 Self-Attention이 수행한다.
+**Self-Attention**(셀프 어텐션: 한 입력 안의 토큰들이 서로를 참고해 자기 벡터를 고치는 Attention)은 입력 안의 모든 토큰이 다른 모든 토큰을 살펴보는 계산이다. 이름의 "Self"는 "같은 입력 안에서"라는 뜻이다. 바깥 문서를 찾아오는 일이 아니다.
 
-# Self-Attention의 세 단계
+Self-Attention은 토큰마다 벡터 세 개를 새로 만들어 쓴다. 세 벡터는 토큰의 임베딩 벡터에 학습된 행렬 세 개를 각각 곱해서 얻는다. **행렬**(matrix: 숫자를 가로세로 표 모양으로 늘어놓은 것. 벡터에 곱하면 다른 벡터가 나옴)은 모델 파라미터의 대부분을 차지한다.
 
-Self-Attention은 같은 입력 안의 토큰들이 서로를 참고해 자신의 벡터를 갱신하는 계산이다. 바깥 문서나 인터넷을 검색하는 기능이 아니다.
-
-각 토큰의 벡터에서는 세 가지 벡터를 만든다.
-
-| 이름 | 역할 | 계산에서 놓이는 위치 |
+| 이름 | 역할 | 비유 없이 말하면 |
 |---|---|---|
-| Query | 현재 토큰이 어떤 정보를 찾는지 표현한다 | 관련도 점수의 기준 |
-| Key | 각 토큰이 어떤 정보와 잘 맞는지 표현한다 | Query와 비교할 대상 |
-| Value | 각 토큰이 실제로 전달할 정보를 담는다 | 가중치를 곱해 섞을 값 |
+| **Query**(쿼리, 질의 벡터) | 지금 처리하는 토큰이 어떤 정보를 찾는지 나타냄 | 점수를 매길 때 "기준" 쪽에 놓이는 벡터 |
+| **Key**(키, 열쇠 벡터) | 각 토큰이 어떤 정보와 잘 맞는지 나타냄 | 점수를 매길 때 "비교 대상" 쪽에 놓이는 벡터 |
+| **Value**(밸류, 값 벡터) | 각 토큰이 실제로 건네줄 정보 | 비중을 곱해 더할 "재료" 벡터 |
 
-Query, Key, Value는 토큰 벡터에 서로 다른 학습 행렬을 곱해 만든다. 이 행렬 안의 숫자도 모델의 파라미터다.
+계산은 세 단계다. 토큰 "환불은"의 벡터를 고치는 경우를 예로 들어 보자.
 
-`환불은`이라는 토큰의 벡터를 갱신한다고 생각해 보자.
+1. **점수 매기기**: "환불은"의 Query 벡터와 각 토큰의 Key 벡터를 **내적**(dot product: 길이가 같은 두 벡터에서 같은 자리 숫자끼리 곱한 뒤 모두 더한 값. 두 벡터가 같은 방향일수록 커짐)한다. 결과를 √d_k 로 나눈다. `d_k` 는 Key 벡터의 숫자 개수다. 나온 값이 "환불은"과 각 토큰의 관련도 점수다.
+2. **비중으로 바꾸기**: 점수 목록에 **softmax**(소프트맥스: 숫자 목록의 각 값에 지수 함수를 적용한 뒤 전체 합으로 나눠, 모두 0과 1 사이이고 합이 1인 비중으로 바꾸는 함수)를 적용한다. 점수가 높은 토큰일수록 큰 비중을 받는다. 비중을 **어텐션 가중치**(attention weight: softmax로 얻은, 각 토큰의 정보를 얼마만큼 섞을지 나타내는 0과 1 사이의 값)라고 부른다.
+3. **섞기**: 각 토큰의 Value 벡터에 같은 토큰의 가중치를 곱해 모두 더한다. 즉 **가중 평균**(weighted average: 값마다 비중을 곱해 더한 평균. 비중이 큰 값이 결과에 더 큰 영향을 줌)을 낸다. 결과가 "환불은"의 새 벡터다.
 
-## 1단계: 관련도 점수 계산
-
-`환불은`의 Query와 문장 안 각 토큰의 Key를 내적한다.
-
-내적은 길이가 같은 두 벡터에서 같은 위치의 숫자끼리 곱한 뒤 모두 더하는 계산이다. 두 벡터가 같은 방향을 가리킬수록 값이 커지는 성질이 있다.
-
-내적 결과는 `√d_k`로 나눈다. `d_k`는 Key 벡터의 차원이다. 차원이 커질수록 내적 값이 지나치게 커져 softmax의 기울기가 매우 작아지는 문제를 줄이기 위한 처리다.
-
-## 2단계: 점수를 비중으로 변환
-
-점수 목록에 softmax를 적용한다.
-
-softmax는 각 값에 지수 함수를 적용하고 전체 합으로 나눈다. 결과는 모두 0과 1 사이이고, 합은 1이 된다. 점수가 높은 토큰은 더 큰 비중을 받는다.
-
-이 비중을 어텐션 가중치라고 한다.
-
-## 3단계: Value를 가중 평균
-
-각 토큰의 Value에 해당 토큰의 어텐션 가중치를 곱해 모두 더한다.
-
-비중이 큰 토큰의 정보는 많이 섞이고, 비중이 작은 토큰의 정보는 적게 섞인다. 이렇게 만든 결과가 `환불은`의 새로운 벡터다.
-
-원 논문의 식은 이 세 단계를 한 줄로 표현한다.
+원 논문은 세 단계를 한 줄의 식으로 적었다. 모든 토큰의 Query를 모은 행렬을 Q, Key를 모은 행렬을 K, Value를 모은 행렬을 V라고 하면 다음과 같다.
 
 ```text
-Attention(Q, K, V) = softmax(Q × Kᵀ ÷ √d_k) × V
+Attention(Q, K, V) = softmax( Q × Kᵀ ÷ √d_k ) × V
 ```
 
-- `Q × Kᵀ`: 모든 Query와 Key의 내적을 계산한다.
-- `÷ √d_k`: 점수의 크기를 조정한다.
-- `softmax(...)`: 점수를 합이 1인 가중치로 바꾼다.
-- `× V`: 가중치대로 Value를 섞는다.
+- `Q × Kᵀ` 는 모든 Query와 모든 Key의 내적을 한꺼번에 계산한다. 1단계다.
+- `÷ √d_k` 는 점수가 너무 커지지 않게 줄인다. 원 논문은 `d_k` 가 크면 내적 값이 커져서 softmax가 아주 작은 **기울기**(gradient: 학습 중 파라미터를 어느 방향으로 얼마나 고칠지 알려 주는 값. 너무 작으면 학습이 거의 진행되지 않음)만 내는 영역으로 밀려난다고 설명한다.
+- `softmax(...)` 가 2단계, `× V` 가 3단계다.
 
-이 방식을 Scaled Dot-Product Attention이라고 한다.
+원 논문은 세 단계 계산을 **Scaled Dot-Product Attention**(크기 조정 내적 어텐션: 내적 점수를 √d_k 로 나눠 크기를 조정한 뒤 softmax를 적용하는 Attention 계산 방식)이라고 부른다.
 
-```text
-현재 토큰의 벡터 ─→ Query ─┐
-                            ├─→ 내적과 크기 조정 ─→ softmax ─┐
-모든 토큰의 벡터 ─→ Key ───┘                              │
-모든 토큰의 벡터 ─→ Value ────────────────────────────────┴─→ 새 벡터
+```mermaid
+flowchart TB
+    X["토큰 '환불은'의 벡터"] --> Q["Query 벡터"]
+    A["모든 토큰의 벡터"] --> K["Key 벡터들"]
+    A --> V["Value 벡터들"]
+    Q --> S["1. 내적 후 √d_k 로 나눔<br/>토큰별 관련도 점수"]
+    K --> S
+    S --> W["2. softmax<br/>합이 1인 가중치"]
+    W --> M["3. Value 가중 평균"]
+    V --> M
+    M --> R["'환불은'의 새 벡터<br/>(문맥이 섞인 벡터)"]
 ```
 
-가중치는 정보를 섞는 비율이다. 특정 가중치가 높다고 해서 모델이 그 내용을 사실로 검증했다는 뜻은 아니다. 가중치만으로 모델의 판단 이유를 완전히 설명할 수도 없다.
+다이어그램 설명: "환불은"의 벡터에서 Query를, 모든 토큰의 벡터에서 Key와 Value를 만든다. Query와 각 Key를 비교해 점수를 내고, softmax로 가중치를 만든 뒤, 가중치대로 Value를 섞어 "환불은"의 새 벡터를 얻는다. 같은 계산을 모든 토큰에 대해 동시에 한다.
 
-# Self-Attention이 RNN과 다른 점
+Self-Attention 계산에서 눈여겨볼 점이 세 가지 있다.
 
-Self-Attention의 중요한 특징은 다음과 같다.
+- **모든 토큰을 한꺼번에 계산할 수 있다.** RNN처럼 앞 토큰의 계산이 끝나기를 기다리지 않는다. 원 논문은 Self-Attention 층의 순차 연산 수를 O(1)로, 순환 층을 O(n)으로 비교했다. **GPU**(Graphics Processing Unit: 같은 종류의 계산 수천 개를 동시에 처리하는 데 강한 연산 장치)에서 병렬로 빠르게 학습할 수 있는 이유다. 원 논문의 큰 모델은 GPU 8개로 3.5일 동안 학습했다.
+- **멀리 있는 토큰도 한 번에 연결된다.** 첫 토큰과 마지막 토큰 사이도 한 번의 내적으로 비교한다. 원 논문은 두 토큰 사이 최대 경로 길이를 Self-Attention은 O(1), 순환 층은 O(n)으로 적었다.
+- **가중치는 사실 판단이 아니다.** 가중치는 학습된 행렬로 계산한 "섞는 비율"이다. 높은 가중치가 "참이라고 판단했다"는 뜻이 아니며, 가중치만 보고 모델이 답을 왜 그렇게 냈는지 완전히 설명할 수도 없다.
 
-## 여러 토큰을 병렬로 계산할 수 있다
+### 3.4 멀티헤드 어텐션: 여러 관점으로 동시에 보기
 
-RNN은 이전 토큰의 계산 결과가 다음 토큰에 필요하다. Self-Attention은 모든 Query와 Key의 관계를 행렬 연산으로 한꺼번에 계산할 수 있다.
+문장 안의 관계는 한 종류가 아니다. "환불은"과 "취소"는 사건의 순서로 이어지고, "환불은"과 "결제 수단으로"는 돈이 가는 곳으로 이어진다. 점수를 한 가지 방식으로만 매기면 여러 관계를 한꺼번에 담기 어렵다.
 
-원 논문은 층 하나의 순차 연산 수를 Self-Attention은 `O(1)`, 순환 층은 `O(n)`으로 비교했다. 이 특성은 GPU에서 병렬로 학습하기에 유리하다.
-
-## 멀리 떨어진 토큰도 한 번에 연결한다
-
-첫 토큰과 마지막 토큰도 한 번의 Attention 계산으로 직접 비교한다. 원 논문에서 두 토큰 사이의 최대 경로 길이는 Self-Attention이 `O(1)`, 순환 층이 `O(n)`이다.
-
-## 모든 토큰 쌍을 비교한다
-
-장점만 있는 것은 아니다. 표준 Self-Attention은 토큰이 `n`개라면 `n × n`개의 관계를 계산한다. 입력이 길어질수록 계산량과 메모리 사용량이 빠르게 늘어난다.
-
-# 멀티헤드 어텐션
-
-문장 안의 관계는 한 종류가 아니다.
-
-`환불은`은 `취소`와 사건의 흐름으로 연결되고, `결제 수단으로`와는 돈이 돌아갈 위치로 연결된다. 하나의 점수 체계만으로 여러 관계를 표현하기는 어렵다.
-
-멀티헤드 어텐션은 Query, Key, Value를 여러 묶음으로 나누고, 묶음마다 Attention을 따로 계산한다. 묶음 하나를 헤드라고 한다.
+**멀티헤드 어텐션**(multi-head attention: Query, Key, Value를 여러 묶음으로 나눠 Attention을 묶음마다 따로 계산한 뒤 결과를 이어 붙이는 방식)은 한 가지 점수로 여러 관계를 담기 어려운 한계를 푼다. 묶음 하나를 **헤드**(head: 멀티헤드 어텐션에서 자기만의 Query, Key, Value 행렬을 가지고 Attention을 한 번 계산하는 단위)라고 부른다. 원 논문의 기본 모델은 헤드 8개를 쓰고, 헤드마다 `d_k = d_v = 64` 이다. 512차원 벡터를 64차원씩 8묶음으로 나눠 계산하는 셈이다.
 
 ```text
+MultiHead(Q, K, V) = Concat(head_1, ..., head_8) × W^O
 head_i = Attention(Q × W_i^Q, K × W_i^K, V × W_i^V)
-MultiHead(Q, K, V) = Concat(head_1, ..., head_h) × W^O
 ```
 
-- 각 헤드는 서로 다른 `W_i^Q`, `W_i^K`, `W_i^V` 행렬을 학습한다.
-- `Concat`은 각 헤드의 결과를 이어 붙인다.
-- `W^O`는 이어 붙인 결과를 다시 원래 벡터 크기로 변환한다.
+- `W_i^Q`, `W_i^K`, `W_i^V` 는 헤드마다 따로 학습되는 행렬이다.
+- `Concat` 은 여덟 헤드의 결과 벡터를 옆으로 이어 붙인다.
+- `W^O` 는 이어 붙인 벡터를 다시 원래 크기로 되돌리는 행렬이다.
 
-원 논문의 기본 모델은 헤드 8개를 사용했고, 헤드마다 Key와 Value의 차원은 64였다. `64 × 8 = 512`이므로 전체 벡터 크기와 맞는다.
+헤드마다 다른 관계에 반응하도록 학습될 수 있다. 다만 "3번 헤드는 주어와 동사 관계 전담"처럼 사람이 붙인 이름 하나에 깔끔하게 대응한다고 단정할 수는 없다. 헤드의 역할은 학습 결과로 생긴 것이고, 미리 정해 준 것이 아니다.
 
-헤드마다 서로 다른 관계에 반응하도록 학습될 수 있다. 다만 “3번 헤드는 주어와 동사만 담당한다”처럼 하나의 역할에 정확히 대응한다고 단정할 수는 없다. 역할은 학습 결과로 생기며 사람이 미리 지정하지 않는다.
+### 3.5 위치 정보: 순서를 알려 주기
 
-# 위치 인코딩은 토큰의 순서를 알려 준다
-
-Attention의 내적과 가중 평균만으로는 토큰의 순서를 알 수 없다.
+순서는 어떻게 알려 줄까. 먼저 3.3절의 계산을 다시 보자. 토큰의 순서가 식 어디에도 없다. 내적과 가중 평균은 토큰을 어떤 순서로 늘어놓아도 같은 결과를 낸다. 그대로 두면 다음 두 문장을 구분하지 못한다.
 
 ```text
 주문을 취소한 뒤 결제를 환불한다.
 결제를 환불한 뒤 주문을 취소한다.
 ```
 
-두 문장은 같은 단어를 포함하지만 순서가 다르고 의미도 다르다. 모델이 이 차이를 알 수 있도록 각 토큰의 위치를 벡터로 만들어 임베딩에 더한다.
+원 논문은 다음처럼 적었다.
 
-원 논문은 사인과 코사인 함수로 위치 인코딩을 만들었다.
+> "in order for the model to make use of the order of the sequence, we must inject some information about the relative or absolute position of the tokens"
+
+> 풀이: 모델이 순서를 활용하려면 토큰의 상대 위치나 절대 위치에 관한 정보를 넣어 주어야 한다.
+
+넣어 주는 정보를 **위치 인코딩**(positional encoding: 토큰이 몇 번째 자리에 있는지를 숫자 벡터로 나타내 임베딩에 더해 주는 값)이라고 부른다.
+
+원 논문은 사인과 코사인 함수로 위치 인코딩을 만들었다. `pos` 는 토큰의 자리 번호, `i` 는 벡터 안의 칸 번호다.
 
 ```text
-PE(pos, 2i)   = sin(pos / 10000^(2i / d_model))
-PE(pos, 2i+1) = cos(pos / 10000^(2i / d_model))
+PE(pos, 2i)   = sin( pos / 10000^(2i / d_model) )
+PE(pos, 2i+1) = cos( pos / 10000^(2i / d_model) )
 ```
 
-`pos`는 토큰의 위치이고 `i`는 벡터 안의 칸 번호다. 칸마다 주기가 다른 값을 사용하므로 위치마다 다른 숫자 무늬가 생긴다. 같은 토큰도 문장 속 위치가 다르면 서로 다른 입력 벡터가 된다.
+칸마다 주기가 다른 물결을 써서, 자리 번호마다 서로 다른 숫자 무늬가 생기게 한다. 무늬를 임베딩 벡터에 더하면, 같은 토큰이라도 자리에 따라 조금 다른 벡터가 된다. 원 논문 이후의 모델들은 위치 정보를 넣는 다른 방법도 많이 쓴다. Claude가 어떤 방식을 쓰는지는 이 장에서 확인한 공식 문서에 나오지 않는다.
 
-오늘날 모델은 다른 위치 표현 방법을 사용할 수 있다. Claude의 구체적인 위치 처리 방식은 확인한 공식 문서에 공개되어 있지 않다.
+### 3.6 인코더, 디코더, 인과 마스크
 
-# 인코더, 디코더, 인과 마스크
+원 논문의 Transformer는 번역용으로 설계되어 두 부분으로 나뉜다.
 
-원 논문의 Transformer는 번역을 위해 인코더와 디코더를 함께 사용했다.
-
-| 부분 | 역할 | 볼 수 있는 토큰 |
+| 부분 | 하는 일 | Attention이 볼 수 있는 범위 |
 |---|---|---|
-| 인코더 | 번역할 원문 전체를 문맥 벡터로 변환한다 | 원문의 앞뒤 모든 토큰 |
-| 디코더 | 지금까지 만든 번역문을 보고 다음 토큰을 만든다 | 앞서 만든 출력과 인코더의 원문 벡터 |
+| **인코더**(encoder: 입력 문장 전체를 읽어 문맥이 담긴 벡터들로 바꾸는 부분) | 번역할 원문을 읽음 | 원문의 모든 토큰 (앞뒤 모두) |
+| **디코더**(decoder: 지금까지 만든 출력을 보며 다음 토큰을 하나씩 만드는 부분) | 번역문을 한 토큰씩 만듦 | 자기가 이미 만든 앞쪽 토큰과, 인코더가 만든 원문 벡터 |
 
-디코더가 아직 만들지 않은 뒤쪽 토큰을 보면 정답을 미리 보는 문제가 생긴다. 이를 막기 위해 현재 위치보다 뒤에 있는 Attention 점수를 음의 무한대로 바꾼다.
+디코더는 다음 토큰을 만드는 쪽이므로, 아직 만들지 않은 뒤쪽 토큰을 보면 안 된다. 원 논문은 "We need to prevent leftward information flow in the decoder to preserve the auto-regressive property"(디코더에서 자기회귀 성질을 지키려면 뒤에서 앞으로 정보가 흐르는 것을 막아야 한다)라고 적었다. 막는 방법은 softmax에 들어가기 전에 막아야 할 칸의 점수를 음의 무한대(−∞)로 바꾸는 것이다. 음의 무한대에 지수 함수를 적용하면 0이 되므로, 막힌 칸의 가중치가 정확히 0이 된다. 이 장치를 **인과 마스크**(causal mask: Attention 점수에서 현재 토큰보다 뒤에 있는 토큰의 칸을 −∞로 가려, 앞쪽 토큰만 보게 만드는 장치)라고 부른다. 레시피 2에서 인과 마스크를 켜고 끈 결과를 비교한다.
 
-```text
-현재 위치보다 뒤의 점수 = -∞
-exp(-∞) = 0
-softmax 결과 = 0
-```
+**자기회귀**(autoregressive: 지금까지 만든 출력을 다시 입력으로 넣어 다음 값을 하나씩 만들어 가는 방식) 모델은 디코더처럼 동작한다. Claude API 용어집은 사전 학습을 설명하며 다음처럼 적었다.
 
-이 장치를 인과 마스크라고 한다. 각 토큰이 자기 자신과 앞쪽 토큰만 보게 한다.
+> "autoregressive language models (such as Claude's underlying model) are pretrained to predict the next word"
 
-지금까지 만든 출력을 다시 입력에 포함해 다음 토큰을 하나씩 생성하는 방식을 자기회귀라고 한다. Anthropic 공식 용어집은 Claude의 바탕 모델을 다음 내용을 예측하도록 사전 학습한 자기회귀 언어 모델로 설명한다.
+> 풀이: Claude의 바탕이 되는 모델 같은 자기회귀 언어 모델은 앞 문맥이 주어졌을 때 다음 단어를 예측하도록 사전 학습된다.
 
-글 생성에는 인코더 없이 인과 마스크를 사용하는 층만 쌓은 디코더 전용 구조가 널리 쓰인다. 사용자의 질문과 모델의 답은 하나의 토큰 흐름으로 이어지고, 답의 각 토큰은 질문과 자기보다 앞서 생성된 답을 참고한다.
+번역처럼 원문과 출력이 따로 있는 작업이 아니라 글을 이어 쓰는 작업에는 인코더 없이 디코더 쪽 구조만 쌓은 형태가 널리 쓰인다. 디코더 쪽 구조만 쌓은 형태를 **디코더 전용 구조**(decoder-only architecture: 인코더 없이 인과 마스크를 쓴 층만 쌓아, 입력과 출력을 한 줄의 토큰으로 이어 다음 토큰을 예측하는 Transformer 구조)라고 부른다. 디코더 전용 구조에서는 사용자의 질문과 모델의 답이 한 줄의 토큰으로 이어지고, 답의 각 토큰은 질문 전체와 자기보다 앞선 답 토큰을 본다. Claude의 구체적인 내부 구조(층 수, 헤드 수, 위치 정보 방식 등)는 이 장에서 확인한 공식 문서에 공개되어 있지 않다. 이 장에서는 공식 문서가 밝힌 "자기회귀 언어 모델"이라는 사실까지만 쓴다.
 
-Claude의 세부 층 수, 헤드 수, 위치 처리 방식은 공개된 공식 문서만으로 확인할 수 없다. 원 논문의 구조를 Claude의 실제 내부 구조라고 단정해서는 안 된다.
+### 3.7 입력 길이와 계산량: n² 관계
 
-# 입력이 길어지면 n² 관계가 생긴다
-
-표준 Self-Attention은 모든 Query와 Key를 비교한다. 토큰이 `n`개라면 비교 쌍은 `n²`개다.
-
-원 논문은 층 하나의 특성을 다음과 같이 비교했다. `d`는 벡터 차원이다.
+3.3절에서 Self-Attention은 모든 Query와 모든 Key를 비교한다고 했다. 토큰이 n개이면 Query도 n개, Key도 n개이므로 비교 횟수는 n × n = n²번이다. 원 논문의 표 1은 층 하나의 계산량을 다음과 같이 비교했다. `d` 는 벡터의 차원이다.
 
 | 층 종류 | 층 하나의 계산량 | 순차 연산 수 | 두 토큰 사이 최대 경로 |
 |---|---|---|---|
-| Self-Attention | `O(n² × d)` | `O(1)` | `O(1)` |
-| 순환 층 | `O(n × d²)` | `O(n)` | `O(n)` |
+| Self-Attention | O(n² × d) | O(1) | O(1) |
+| 순환 층 (RNN) | O(n × d²) | O(n) | O(n) |
 
-2017년 번역 문장은 보통 수십 토큰이고 원 논문의 `d_model`은 512였다. 원 논문은 `n`이 `d`보다 작을 때 Self-Attention이 순환 층보다 계산상 유리하다고 설명한다.
+O 표기는 **시간 복잡도**(time complexity: 입력 크기가 커질 때 계산량이 어떤 비율로 늘어나는지 나타낸 것. O(n²)은 입력이 2배가 되면 계산이 약 4배가 된다는 뜻)를 나타낸다. 원 논문은 n이 d보다 작을 때 Self-Attention이 순환 층보다 빠르다고 적었다. 2017년 번역 문장은 수십 토큰 수준이라 n이 d(512)보다 훨씬 작았다. 오늘날 Claude의 컨텍스트 창은 최대 100만 토큰이라, n이 d보다 훨씬 커진다.
 
-2026년 11월 25일에 확인한 Anthropic 모델 문서에서 현재 Claude 모델의 컨텍스트 창은 최대 100만 토큰으로 안내되어 있다. 실제 상용 모델은 긴 입력을 효율적으로 처리하기 위한 여러 최적화를 사용할 수 있다. 내부 구현이 공개되지 않았으므로 `n²` 표만으로 실제 Claude의 비용이나 응답 시간을 계산할 수는 없다.
+Anthropic 엔지니어링 글 「Effective context engineering for AI agents」(2025-09-29)도 같은 점을 짚는다. LLM이 바탕으로 하는 Transformer 구조에서는 모든 토큰이 다른 모든 토큰을 볼 수 있다. 그래서 "This results in n² pairwise relationships for n tokens"(토큰 n개에 대해 n²개의 쌍 관계가 생긴다)라고 적었다. 레시피 3에서 숫자로 확인한다.
 
-기억할 점은 입력이 길어질수록 모델이 처리해야 할 관계와 비용이 커진다는 사실이다.
+실제 서비스 모델은 Attention 계산을 빠르게 하는 여러 기법을 쓸 수 있다. 속도를 높이는 기법이 있어도 "입력이 길면 처리할 관계가 많아진다"는 성질은 그대로 남는다. 입력 길이는 비용과 응답 시간에도 영향을 준다. 비용 구조는 5장과 6장에서 다룬다.
 
-# 긴 컨텍스트가 항상 좋은 것은 아니다
+### 3.8 긴 컨텍스트에서 정보 회수율이 떨어지는 현상
 
-컨텍스트 창은 모델이 한 번의 응답을 만들 때 참고할 수 있는 전체 텍스트 범위다. 학습에 사용한 대규모 데이터와는 다르며, 현재 요청의 작업 기억에 가깝다.
+계산량만 문제가 아니다. 입력이 길어지면 모델이 입력 안의 정보를 정확히 찾아 쓰는 능력도 떨어진다.
 
-Anthropic의 Context windows 문서는 컨텍스트가 커지면 더 복잡하고 긴 요청을 처리할 수 있지만, 정보가 많다고 자동으로 더 좋은 결과가 나오는 것은 아니라고 설명한다. 토큰 수가 늘수록 정확도와 정보 회수율이 떨어지는 현상을 context rot이라고 부른다.
+**컨텍스트 창**(context window: 모델이 답을 만들 때 참고할 수 있는 글 전체. 답 자체도 포함)의 정의는 5장에서 자세히 다룬다. 이 장에서는 "한 번의 요청에서 모델이 보는 토큰 전체"라고만 알아 둔다. Claude API 문서 「Context windows」는 다음처럼 적었다.
 
-Anthropic의 컨텍스트 엔지니어링 글은 다음 요인을 설명한다.
+> "A larger context window allows the model to handle more complex and lengthy prompts, but more context isn't automatically better. As token count grows, accuracy and recall degrade, a phenomenon known as *context rot*."
 
-- Transformer에서는 토큰 사이에 매우 많은 관계가 생긴다.
-- 긴 입력 전체에 모델의 제한된 주의 능력을 나눠 써야 한다.
-- 학습 데이터에는 아주 긴 입력보다 짧은 입력이 더 흔하다.
-- 학습할 때보다 긴 입력을 지원하기 위한 위치 정보 보간은 정밀도에 영향을 줄 수 있다.
-- 성능은 특정 길이에서 갑자기 무너지기보다 입력이 길어지면서 점진적으로 낮아질 수 있다.
+> 풀이: 컨텍스트 창이 크면 더 복잡하고 긴 프롬프트(prompt: 모델에 보내는 지시와 자료의 묶음)를 다룰 수 있지만, 컨텍스트가 많다고 저절로 더 좋은 것은 아니다. 토큰 수가 늘어나면 정확도와 회수율이 떨어지며, 떨어지는 현상을 context rot이라고 부른다.
 
-어텐션 가중치의 합이 1이라는 사실은 비교 대상이 많을수록 비중이 여러 곳에 분산될 수 있다는 계산상의 직관을 준다. 하지만 실제 모델의 정보 회수 성능을 softmax 하나만으로 설명할 수는 없다. 층, 헤드, 학습 데이터, 위치 처리, 모델 구조가 함께 영향을 준다.
+같은 문서는 이어서 "컨텍스트에 무엇을 넣을지 고르는 일이 공간이 얼마나 있는지만큼 중요하다"고 적었다.
 
-Claude Code 공식 문서도 컨텍스트를 잘 관리해야 더 좋은 답을 얻고 비용을 줄일 수 있다고 안내한다. 컨텍스트 창의 크기는 가능한 입력의 상한이지, 관련 없는 자료까지 모두 넣으라는 권장이 아니다.
+앞의 엔지니어링 글은 이유를 다음처럼 설명한다.
 
-# Attention이 하지 않는 일
+- **어텐션 예산**: 글은 LLM에게 "attention budget"(어텐션 예산)이 있다고 표현한다. **어텐션 예산**(attention budget: 모델이 많은 컨텍스트를 처리할 때 나눠 쓰는 한정된 주의 능력을 예산에 빗댄 표현)은 토큰이 하나 늘 때마다 조금씩 줄어든다. 3.3절의 softmax가 같은 성질을 보여 준다. 가중치의 합은 항상 1이므로, 비교 대상 토큰이 많아질수록 각 토큰이 받을 수 있는 몫이 나뉜다.
+- **학습 데이터의 분포**: 모델은 긴 시퀀스보다 짧은 시퀀스를 더 많이 보고 학습하므로, 아주 먼 토큰 사이의 관계를 다루는 경험이 상대적으로 적다.
+- **위치 인코딩 보간**: 글은 "position encoding interpolation"(위치 인코딩 보간) 같은 기법으로 학습 때보다 긴 시퀀스를 다룰 수 있다고 적었다. 다만 토큰 위치를 이해하는 정밀도가 조금 떨어질 수 있다고 한다. **위치 인코딩 보간**(position encoding interpolation: 학습 때 본 길이보다 긴 입력을 처리하려고 위치 정보를 촘촘하게 늘려 맞추는 기법)은 길이를 늘리는 대신 정밀도를 일부 내준다.
+- **급경사가 아니라 완만한 내리막**: 글은 "These factors create a performance gradient rather than a hard cliff"(요인들은 갑자기 무너지는 절벽이 아니라 완만한 성능 내리막을 만든다)라고 정리한다. 긴 컨텍스트에서도 모델은 여전히 능력이 높지만, 정보 회수와 먼 거리 추론의 정밀도가 짧은 컨텍스트보다 떨어질 수 있다.
 
-| 오해 | 실제 동작 |
+같은 글은 context rot이 **needle-in-a-haystack**(건초 더미 속 바늘 찾기: 긴 글 한가운데 숨긴 짧은 사실을 모델이 찾아내는지 보는 평가 방식) 형식의 측정에서 드러났다고 적었다. context rot을 실무에서 어떻게 다루는지는 26장에서 자세히 다룬다.
+
+Claude Code 공식 문서 「Best practices」도 같은 방향을 말한다. 대부분의 현재 모델은 100만 토큰 창을 가지고 자동 압축도 있다. 그래서 컨텍스트가 바닥나는 일은 드물다. 그래도 작업 사이에 `/clear` 를 쓸 가치가 있다고 적었다. 이유는 "a focused context gets you better answers and costs less"(초점이 맞는 컨텍스트가 더 좋은 답을 주고 비용도 적다)다. `/clear` 명령은 31장에서 다룬다.
+
+### 3.9 Attention이 아닌 것
+
+Attention이라는 이름 때문에 생기는 오해를 정리한다.
+
+| 오해 | 실제 |
 |---|---|
-| Attention은 사람이 집중하는 것과 같다 | 학습된 행렬로 내적, softmax, 가중 평균을 수행하는 계산이다 |
-| 가중치가 높으면 사실로 검증된 내용이다 | 가중치는 정보를 섞는 비율이며 사실 검증 결과가 아니다 |
-| Self-Attention이 바깥 문서를 검색한다 | 현재 입력에 들어온 토큰끼리만 계산한다 |
-| 모델이 지난 요청을 스스로 기억한다 | 지난 대화가 현재 요청에 다시 포함되어야 볼 수 있다 |
-| 컨텍스트 창이 크면 모든 정보를 같은 품질로 찾는다 | 입력이 길어질수록 정확도와 회수율이 낮아질 수 있다 |
+| Attention은 사람이 집중하는 것과 같다 | 학습된 행렬로 내적, softmax, 가중 평균을 하는 수학 계산이다. |
+| 가중치가 높은 내용은 모델이 사실로 확인했다 | 가중치는 정보를 섞는 비율일 뿐이다. 사실 검증 장치가 아니다. |
+| Attention이 바깥 문서를 찾아온다 | Self-Attention은 이미 입력에 들어온 토큰끼리만 계산한다. 입력에 없는 최신 정보는 검색이나 도구로 가져와야 한다. |
+| 모델이 지난 대화를 Attention으로 기억한다 | 모델은 요청 사이에 아무것도 기억하지 않는다([2장](/tech-blog/post/0146-model-training-parameters-inference/)). 지난 대화가 이번 요청의 입력에 다시 들어 있을 때만 Attention이 지난 대화의 토큰을 볼 수 있다. |
+| 창이 100만 토큰이면 100만 토큰을 똑같이 잘 본다 | 토큰 수가 늘수록 정확도와 회수율이 떨어진다(context rot). |
 
-# 예제 1: softmax로 Attention 가중치 만들기
+## 4. 레시피
 
-다음 환불 정책 문장을 사용한다.
+### 레시피 1. 손으로 Attention 가중치 표 만들기
+
+**해결할 문제**: Attention의 "점수 매기기, 비중으로 바꾸기" 두 단계를 손으로 해 보고, softmax가 점수를 어떻게 비중으로 바꾸는지 직접 계산해 확인하고 싶다.
+
+**상황**: 주문 API 저장소 `order-api` 의 환불 정책 문서에 다음 문장이 있다.
 
 ```text
 주문 취소 후 환불은 결제 수단으로 돌아간다
 ```
 
-설명을 단순하게 만들기 위해 띄어쓰기 단위로 토큰을 나눴다고 가정한다. 실제 토크나이저는 이와 다르게 나눌 수 있다.
+설명을 쉽게 하려고 띄어쓰기 단위로 토큰을 나눴다고 가정한다. 실제 **토크나이저**(tokenizer: 글을 토큰으로 나누고 토큰을 다시 글로 바꾸는 도구)는 다르게 나눈다([4장](/tech-blog/post/0149-token-tokenizer-bpe/)).
 
-`환불은`이 각 토큰을 얼마나 참고할지 계산해 보자. 실제 모델은 Query와 Key의 내적으로 점수를 만들지만, 여기서는 계산을 확인하기 위해 점수를 직접 정한다.
+**1단계. 질의 토큰을 고른다.** "환불은"의 벡터를 고친다고 하자. "환불은"이 Query 쪽이다.
 
-| 토큰 | 점수 | 점수를 정한 이유 |
-|---|---:|---|
-| 주문 | 2.0 | 무엇의 환불인지 알려 준다 |
-| 취소 | 2.5 | 환불이 일어난 원인이다 |
-| 후 | 0.2 | 순서를 나타내지만 정보가 적다 |
-| 환불은 | 1.0 | 현재 처리하는 토큰이다 |
-| 결제 | 2.2 | 돈이 어디서 왔는지 알려 준다 |
-| 수단으로 | 2.4 | 돈이 돌아갈 곳이다 |
-| 돌아간다 | 1.5 | 환불에 일어나는 동작이다 |
+**2단계. 관련도 점수를 매긴다.** 실제 모델은 Query와 Key의 내적으로 점수를 낸다. 여기서는 사람이 "환불은"을 이해하는 데 각 단어가 얼마나 필요한지 생각해 점수를 매긴다(예시 값).
 
-softmax는 각 점수에 지수 함수를 적용하고 전체 합으로 나눈다.
+| 토큰 | 점수 (예시) | 점수를 준 이유 |
+|---|---|---|
+| 주문 | 2.0 | 무엇의 환불인지 알려 줌 |
+| 취소 | 2.5 | 환불이 일어나는 원인 |
+| 후 | 0.2 | 순서를 나타내지만 정보가 적음 |
+| 환불은 | 1.0 | 자기 자신 |
+| 결제 | 2.2 | 돈이 어디서 왔는지 알려 줌 |
+| 수단으로 | 2.4 | 돈이 돌아갈 곳 |
+| 돌아간다 | 1.5 | 환불에 일어나는 일 |
+
+**3단계. softmax로 비중을 만든다.** 점수마다 지수 함수 e^점수를 계산하고, 전체 합으로 나눈다. "취소"와 "후"만 손으로 해 보자(e ≈ 2.718).
 
 ```text
 e^2.0 ≈ 7.39   e^2.5 ≈ 12.18   e^0.2 ≈ 1.22   e^1.0 ≈ 2.72
 e^2.2 ≈ 9.03   e^2.4 ≈ 11.02   e^1.5 ≈ 4.48
 합계 ≈ 48.04
 
-취소의 가중치 = 12.18 ÷ 48.04 ≈ 0.254
-후의 가중치   =  1.22 ÷ 48.04 ≈ 0.025
+"취소"의 가중치 = 12.18 ÷ 48.04 ≈ 0.254
+"후"의 가중치   =  1.22 ÷ 48.04 ≈ 0.025
 ```
 
-나머지 값은 코드로 확인한다.
+나머지는 코드로 검산한다. 같은 내용을 Java와 Kotlin으로 나란히 쓴다.
 
-Java 코드는 다음과 같다.
+Java (`SoftmaxTable.java`):
 
 ```java
-import java.util.Arrays;
+import java.util.*;
 
 public class SoftmaxTable {
-
+    // softmax: 점수 목록을 합이 1인 가중치로 바꿉니다.
     static double[] softmax(double[] scores) {
-        // 큰 지수 값으로 인한 오버플로를 막기 위해 최댓값을 뺀다.
-        double max = Arrays.stream(scores).max().orElse(0);
-        double[] exp = Arrays.stream(scores)
-            .map(score -> Math.exp(score - max))
-            .toArray();
+        double max = Arrays.stream(scores).max().orElse(0);   // 큰 수 넘침을 막으려고 최댓값을 뺍니다.
+        double[] exp = Arrays.stream(scores).map(s -> Math.exp(s - max)).toArray();
         double sum = Arrays.stream(exp).sum();
-
-        return Arrays.stream(exp)
-            .map(value -> value / sum)
-            .toArray();
+        return Arrays.stream(exp).map(e -> e / sum).toArray();
     }
 
     public static void main(String[] args) {
-        String[] tokens = {
-            "주문", "취소", "후", "환불은", "결제", "수단으로", "돌아간다"
-        };
+        String[] tokens = {"주문", "취소", "후", "환불은", "결제", "수단으로", "돌아간다"};
+        // "환불은"이 다른 단어와 얼마나 관련 있는지 사람이 매긴 점수입니다 (예시 값).
         double[] scores = {2.0, 2.5, 0.2, 1.0, 2.2, 2.4, 1.5};
-        double[] weights = softmax(scores);
-
+        double[] w = softmax(scores);
         System.out.println("질의 단어: 환불은");
         double total = 0;
-
         for (int i = 0; i < tokens.length; i++) {
-            System.out.printf(
-                "점수=%4.1f  가중치=%.3f  %s%n",
-                scores[i],
-                weights[i],
-                tokens[i]
-            );
-            total += weights[i];
+            System.out.printf("점수=%4.1f  가중치=%.3f  %s%n", scores[i], w[i], tokens[i]);
+            total += w[i];
         }
-
         System.out.printf("가중치 합=%.3f%n", total);
     }
 }
 ```
 
-같은 계산을 Kotlin으로 작성하면 다음과 같다.
+Kotlin (`SoftmaxTable.kt`):
 
 ```kotlin
 import kotlin.math.exp
 
+// softmax: 점수 목록을 합이 1인 가중치로 바꿉니다.
 fun softmax(scores: DoubleArray): DoubleArray {
-    // 큰 지수 값으로 인한 오버플로를 막기 위해 최댓값을 뺀다.
-    val max = scores.max()
-    val expValues = scores.map { exp(it - max) }
-    val sum = expValues.sum()
-
-    return expValues.map { it / sum }.toDoubleArray()
+    val max = scores.max()                         // 큰 수 넘침을 막으려고 최댓값을 뺍니다.
+    val e = scores.map { exp(it - max) }
+    val sum = e.sum()
+    return e.map { it / sum }.toDoubleArray()
 }
 
 fun main() {
-    val tokens = listOf(
-        "주문", "취소", "후", "환불은", "결제", "수단으로", "돌아간다"
-    )
+    val tokens = listOf("주문", "취소", "후", "환불은", "결제", "수단으로", "돌아간다")
+    // "환불은"이 다른 단어와 얼마나 관련 있는지 사람이 매긴 점수입니다 (예시 값).
     val scores = doubleArrayOf(2.0, 2.5, 0.2, 1.0, 2.2, 2.4, 1.5)
-    val weights = softmax(scores)
-
+    val w = softmax(scores)
     println("질의 단어: 환불은")
-    tokens.indices.forEach { index ->
-        println(
-            "점수=%4.1f  가중치=%.3f  %s".format(
-                scores[index],
-                weights[index],
-                tokens[index],
-            )
-        )
+    tokens.indices.forEach { i ->
+        println("점수=%4.1f  가중치=%.3f  %s".format(scores[i], w[i], tokens[i]))
     }
-    println("가중치 합=%.3f".format(weights.sum()))
+    println("가중치 합=%.3f".format(w.sum()))
 }
 ```
 
-실행 결과는 다음과 같다.
+**실행 결과** (Java, 작성자가 `java SoftmaxTable.java` 로 실행):
 
 ```text
 질의 단어: 환불은
@@ -433,27 +378,32 @@ fun main() {
 가중치 합=1.000
 ```
 
-가중치의 합은 1이다. 점수가 2.5인 `취소`의 가중치는 0.254이고, 점수가 0.2인 `후`는 0.025다. 지수 함수 때문에 점수 차이가 가중치에서 더 크게 벌어진다.
+**결과 해석**
 
-실제 모델의 점수는 사람이 정하지 않는다. 학습된 Query와 Key 행렬이 만든다. 이 예제는 softmax가 점수를 비중으로 바꾸는 모양을 확인하기 위한 것이다.
+- 마지막 줄 `가중치 합=1.000` 은 softmax의 성질이다. 어떤 점수를 넣어도 가중치의 합은 1이다.
+- 손으로 계산한 "취소" 0.254와 "후" 0.025가 코드 결과와 같다.
+- 점수 차이는 가중치에서 더 벌어진다. "취소"(2.5)와 "후"(0.2)의 점수 차이는 2.3이지만 가중치는 약 10배 차이다. 지수 함수 때문이다. softmax는 점수가 높은 토큰에 비중을 몰아주는 성질이 있다.
+- 표를 다 채우면 "환불은"의 새 벡터는 "취소", "수단으로", "결제", "주문"의 Value를 주로 섞어 만들어진다. "후"의 정보는 거의 들어가지 않는다.
+- 실제 모델의 점수는 사람이 매기지 않고 학습된 행렬로 계산한다. 레시피 1의 표는 계산의 모양을 익히기 위한 연습이다.
 
-# 예제 2: Self-Attention과 인과 마스크 계산
+### 레시피 2. 토큰 3개짜리 Self-Attention 계산과 인과 마스크
 
-토큰 세 개와 2차원 벡터로 `softmax(Q × Kᵀ ÷ √d_k) × V`를 끝까지 계산해 보자.
+**해결할 문제**: 3.3절의 식 `softmax(Q × Kᵀ ÷ √d_k) × V` 를 실제 숫자로 끝까지 계산해 보고, 인과 마스크가 결과를 어떻게 바꾸는지 확인하고 싶다.
 
-Q, K, V는 계산을 따라가기 쉽게 정한 값이다.
+**상황**: 토큰은 "주문", "취소", "환불" 세 개이고, 벡터 차원 `d_k` 는 2이다. Q, K, V 값은 계산을 따라가기 쉽게 사람이 정했다(예시 값). "주문"은 첫째 칸, "취소"는 둘째 칸이 크고, "환불"은 두 칸이 모두 크다. 즉 "환불"이 "주문"과 "취소"를 모두 닮도록 정했다.
 
 | 토큰 | Query | Key | Value |
 |---|---|---|---|
-| 주문 | `[1, 0]` | `[1, 0]` | `[10, 0]` |
-| 취소 | `[0, 1]` | `[0, 1]` | `[0, 10]` |
-| 환불 | `[1, 1]` | `[1, 1]` | `[5, 5]` |
+| 주문 | [1, 0] | [1, 0] | [10, 0] |
+| 취소 | [0, 1] | [0, 1] | [0, 10] |
+| 환불 | [1, 1] | [1, 1] | [5, 5] |
 
-Java 코드는 다음과 같다.
+Java (`TinyAttention.java`):
 
 ```java
 public class TinyAttention {
-
+    // 토큰 3개, 벡터 차원 d_k = 2 인 아주 작은 Self-Attention 계산입니다.
+    // Q, K, V 값은 설명을 위해 사람이 정한 예시 값입니다. 실제 모델은 학습으로 정해진 가중치로 만듭니다.
     static final String[] TOKENS = {"주문", "취소", "환불"};
     static final double[][] Q = {{1, 0}, {0, 1}, {1, 1}};
     static final double[][] K = {{1, 0}, {0, 1}, {1, 1}};
@@ -462,150 +412,88 @@ public class TinyAttention {
     public static void main(String[] args) {
         System.out.println("== 마스크 없음 (모든 토큰이 서로를 봄) ==");
         run(false);
-
         System.out.println("== 인과 마스크 (앞쪽 토큰만 봄) ==");
         run(true);
     }
 
     static void run(boolean causal) {
-        int tokenCount = TOKENS.length;
-        int keyDimension = Q[0].length;
-
-        for (int queryIndex = 0; queryIndex < tokenCount; queryIndex++) {
-            double[] scores = new double[tokenCount];
-
-            for (int keyIndex = 0; keyIndex < tokenCount; keyIndex++) {
-                if (causal && keyIndex > queryIndex) {
-                    scores[keyIndex] = Double.NEGATIVE_INFINITY;
+        int n = TOKENS.length;
+        int dk = Q[0].length;
+        for (int i = 0; i < n; i++) {
+            double[] scores = new double[n];
+            for (int j = 0; j < n; j++) {
+                if (causal && j > i) {               // 뒤에 올 토큰은 볼 수 없게 -무한대로 막습니다.
+                    scores[j] = Double.NEGATIVE_INFINITY;
                     continue;
                 }
-
-                double dotProduct = 0;
-                for (int dimension = 0; dimension < keyDimension; dimension++) {
-                    dotProduct += Q[queryIndex][dimension] * K[keyIndex][dimension];
-                }
-                scores[keyIndex] = dotProduct / Math.sqrt(keyDimension);
+                double dot = 0;
+                for (int d = 0; d < dk; d++) dot += Q[i][d] * K[j][d];   // Query 와 Key 의 내적
+                scores[j] = dot / Math.sqrt(dk);                          // sqrt(d_k) 로 나눔
             }
-
-            double[] weights = softmax(scores);
-            double[] output = new double[V[0].length];
-
-            for (int valueIndex = 0; valueIndex < tokenCount; valueIndex++) {
-                for (int dimension = 0; dimension < output.length; dimension++) {
-                    output[dimension] += weights[valueIndex] * V[valueIndex][dimension];
-                }
-            }
-
-            System.out.printf(
-                "%s: 가중치=[%.2f, %.2f, %.2f]  출력=[%.2f, %.2f]%n",
-                TOKENS[queryIndex],
-                weights[0],
-                weights[1],
-                weights[2],
-                output[0],
-                output[1]
-            );
+            double[] w = softmax(scores);
+            double[] out = new double[V[0].length];
+            for (int j = 0; j < n; j++)
+                for (int d = 0; d < out.length; d++) out[d] += w[j] * V[j][d];   // 가중 평균
+            System.out.printf("%s: 가중치=[%.2f, %.2f, %.2f]  출력=[%.2f, %.2f]%n",
+                    TOKENS[i], w[0], w[1], w[2], out[0], out[1]);
         }
     }
 
-    static double[] softmax(double[] scores) {
+    static double[] softmax(double[] s) {
         double max = Double.NEGATIVE_INFINITY;
-        for (double score : scores) {
-            max = Math.max(max, score);
-        }
-
-        double[] expValues = new double[scores.length];
+        for (double v : s) max = Math.max(max, v);
         double sum = 0;
-
-        for (int i = 0; i < scores.length; i++) {
-            expValues[i] = Math.exp(scores[i] - max);
-            sum += expValues[i];
-        }
-
-        for (int i = 0; i < expValues.length; i++) {
-            expValues[i] /= sum;
-        }
-
-        return expValues;
+        double[] e = new double[s.length];
+        for (int i = 0; i < s.length; i++) { e[i] = Math.exp(s[i] - max); sum += e[i]; }
+        for (int i = 0; i < s.length; i++) e[i] /= sum;
+        return e;
     }
 }
 ```
 
-Kotlin 코드는 다음과 같다.
+Kotlin (`TinyAttention.kt`):
 
 ```kotlin
 import kotlin.math.exp
 import kotlin.math.sqrt
 
-val tokens = listOf("주문", "취소", "환불")
-val query = arrayOf(
-    doubleArrayOf(1.0, 0.0),
-    doubleArrayOf(0.0, 1.0),
-    doubleArrayOf(1.0, 1.0),
-)
-val key = arrayOf(
-    doubleArrayOf(1.0, 0.0),
-    doubleArrayOf(0.0, 1.0),
-    doubleArrayOf(1.0, 1.0),
-)
-val value = arrayOf(
-    doubleArrayOf(10.0, 0.0),
-    doubleArrayOf(0.0, 10.0),
-    doubleArrayOf(5.0, 5.0),
-)
+// 토큰 3개, 벡터 차원 d_k = 2 인 아주 작은 Self-Attention 계산입니다 (예시 값).
+val TOKENS = listOf("주문", "취소", "환불")
+val Q = arrayOf(doubleArrayOf(1.0, 0.0), doubleArrayOf(0.0, 1.0), doubleArrayOf(1.0, 1.0))
+val K = arrayOf(doubleArrayOf(1.0, 0.0), doubleArrayOf(0.0, 1.0), doubleArrayOf(1.0, 1.0))
+val V = arrayOf(doubleArrayOf(10.0, 0.0), doubleArrayOf(0.0, 10.0), doubleArrayOf(5.0, 5.0))
 
-fun softmax(scores: DoubleArray): DoubleArray {
-    val max = scores.max()
-    val expValues = scores.map { exp(it - max) }
-    val sum = expValues.sum()
-    return expValues.map { it / sum }.toDoubleArray()
+fun softmax(s: DoubleArray): DoubleArray {
+    val max = s.max()
+    val e = s.map { exp(it - max) }                 // exp(-무한대) 는 0 이 됩니다.
+    val sum = e.sum()
+    return e.map { it / sum }.toDoubleArray()
 }
 
 fun run(causal: Boolean) {
-    val tokenCount = tokens.size
-    val keyDimension = query[0].size
-
-    for (queryIndex in 0 until tokenCount) {
-        val scores = DoubleArray(tokenCount) { keyIndex ->
-            if (causal && keyIndex > queryIndex) {
-                Double.NEGATIVE_INFINITY
-            } else {
-                (0 until keyDimension).sumOf { dimension ->
-                    query[queryIndex][dimension] * key[keyIndex][dimension]
-                } / sqrt(keyDimension.toDouble())
-            }
+    val n = TOKENS.size
+    val dk = Q[0].size
+    for (i in 0 until n) {
+        val scores = DoubleArray(n) { j ->
+            if (causal && j > i) Double.NEGATIVE_INFINITY          // 뒤에 올 토큰은 가립니다.
+            else (0 until dk).sumOf { d -> Q[i][d] * K[j][d] } / sqrt(dk.toDouble())
         }
-
-        val weights = softmax(scores)
-        val output = DoubleArray(value[0].size) { dimension ->
-            (0 until tokenCount).sumOf { valueIndex ->
-                weights[valueIndex] * value[valueIndex][dimension]
-            }
-        }
-
-        println(
-            "%s: 가중치=[%.2f, %.2f, %.2f]  출력=[%.2f, %.2f]".format(
-                tokens[queryIndex],
-                weights[0],
-                weights[1],
-                weights[2],
-                output[0],
-                output[1],
-            )
-        )
+        val w = softmax(scores)
+        val out = DoubleArray(V[0].size) { d -> (0 until n).sumOf { j -> w[j] * V[j][d] } }   // 가중 평균
+        println("%s: 가중치=[%.2f, %.2f, %.2f]  출력=[%.2f, %.2f]"
+            .format(TOKENS[i], w[0], w[1], w[2], out[0], out[1]))
     }
 }
 
 fun main() {
     println("== 마스크 없음 (모든 토큰이 서로를 봄) ==")
     run(false)
-
     println("== 인과 마스크 (앞쪽 토큰만 봄) ==")
     run(true)
 }
 ```
 
-실행 결과는 다음과 같다.
+**실행 결과** (Java, 작성자가 `java TinyAttention.java` 로 실행):
 
 ```text
 == 마스크 없음 (모든 토큰이 서로를 봄) ==
@@ -618,68 +506,48 @@ fun main() {
 환불: 가중치=[0.25, 0.25, 0.50]  출력=[5.00, 5.00]
 ```
 
-마스크가 없을 때 `주문`의 Query와 세 Key의 내적은 1, 0, 1이다. `√2`로 나누고 softmax를 적용하면 가중치는 0.40, 0.20, 0.40이 된다.
+**결과 해석**
 
-```text
-0.40 × [10, 0]
-+ 0.20 × [0, 10]
-+ 0.40 × [5, 5]
-= [6.02, 3.98]
-```
+- 첫 줄 "주문"의 계산을 손으로 따라가 본다. "주문"의 Query [1, 0]과 세 Key의 내적은 1, 0, 1이다. √2(약 1.414)로 나누면 0.707, 0, 0.707이다. softmax를 적용하면 0.40, 0.20, 0.40이다. Value를 섞으면 0.40 × [10, 0] 더하기 0.20 × [0, 10] 더하기 0.40 × [5, 5] 이므로 약 [6.02, 3.98]이다. 출력과 같다.
+- 마스크가 없을 때 "주문"의 새 벡터 [6.02, 3.98]은 원래 Value [10, 0]보다 "취소"와 "환불" 쪽으로 가까워졌다. 주변 토큰의 정보가 섞였다는 뜻이다. 같은 "주문"이라도 주변 토큰이 다르면 다른 벡터가 된다. 문맥이 반영된다는 말의 실제 모습이다.
+- 인과 마스크를 켜면 "주문"은 첫 토큰이라 볼 토큰이 자기뿐이다. 가중치가 [1.00, 0.00, 0.00]이 되고 출력은 자기 Value [10, 0] 그대로다.
+- "취소"는 마스크를 켜면 "환불" 칸이 0.00이 된다. −∞ 점수에 지수 함수를 적용하면 0이 되기 때문이다. 남은 두 칸이 합 1을 나눠 가지므로 0.33과 0.67로 바뀌었다.
+- "환불"은 맨 뒤 토큰이라 원래 앞쪽 토큰을 모두 볼 수 있다. 그래서 마스크를 켜도 결과가 같다.
+- 원 논문의 디코더처럼 인과 마스크를 쓰는 생성 구조에서는 각 토큰이 자기보다 앞에 있는 토큰만 본다. 인과 마스크를 쓰는 구조라면 질문 앞에 놓인 자료는 질문 토큰을 처리할 때도, 답을 쓰는 동안에도 볼 수 있다. Claude의 내부 구조는 공개되지 않았으므로, Claude에 대해서는 레시피 4의 공식 권고(자료를 위에, 질문을 아래에)를 근거로 삼는다.
 
-원래 `주문`의 Value는 `[10, 0]`이었지만 주변 토큰의 정보가 섞여 `[6.02, 3.98]`이 됐다. 같은 토큰도 주변 문맥이 다르면 다른 벡터가 되는 모습이다.
+### 레시피 3. 토큰 수가 늘 때 비교 쌍이 얼마나 늘어나는지 보기
 
-인과 마스크를 켜면 첫 토큰인 `주문`은 자기 자신만 볼 수 있다. `취소`는 뒤쪽의 `환불`을 볼 수 없으므로 세 번째 가중치가 0이 된다. 남은 두 칸이 합 1을 다시 나눠 가지기 때문에 0.33과 0.67로 바뀐다.
+**해결할 문제**: "입력이 길면 Attention 계산이 빠르게 늘어난다"는 말을 숫자로 확인하고 싶다.
 
-마지막 토큰인 `환불`은 앞쪽 토큰을 모두 볼 수 있으므로 마스크를 적용해도 결과가 같다.
-
-# 예제 3: 토큰 수에 따른 비교 쌍 계산
-
-입력이 길어질 때 표준 Self-Attention의 비교 쌍이 얼마나 늘어나는지 확인한다.
-
-Java 코드는 다음과 같다.
+Java (`PairCount.java`):
 
 ```java
 public class PairCount {
-
     public static void main(String[] args) {
         long[] lengths = {1_000, 10_000, 100_000, 200_000, 1_000_000};
         long base = lengths[0] * lengths[0];
-
-        for (long tokenCount : lengths) {
-            long pairs = tokenCount * tokenCount;
-            System.out.printf(
-                "토큰 %,9d개 -> 쌍 %,22d개 (1,000개 대비 %,d배)%n",
-                tokenCount,
-                pairs,
-                pairs / base
-            );
+        for (long n : lengths) {
+            long pairs = n * n;   // 토큰 n개가 서로를 보는 쌍의 수
+            System.out.printf("토큰 %,9d개 -> 쌍 %,22d개 (1,000개 대비 %,d배)%n", n, pairs, pairs / base);
         }
     }
 }
 ```
 
-Kotlin 코드는 다음과 같다.
+Kotlin (`PairCount.kt`):
 
 ```kotlin
 fun main() {
     val lengths = longArrayOf(1_000, 10_000, 100_000, 200_000, 1_000_000)
     val base = lengths[0] * lengths[0]
-
-    for (tokenCount in lengths) {
-        val pairs = tokenCount * tokenCount
-        println(
-            "토큰 %,9d개 -> 쌍 %,22d개 (1,000개 대비 %,d배)".format(
-                tokenCount,
-                pairs,
-                pairs / base,
-            )
-        )
+    for (n in lengths) {
+        val pairs = n * n   // 토큰 n개가 서로를 보는 쌍의 수
+        println("토큰 %,9d개 -> 쌍 %,22d개 (1,000개 대비 %,d배)".format(n, pairs, pairs / base))
     }
 }
 ```
 
-실행 결과는 다음과 같다.
+**실행 결과** (Java, 작성자가 `java PairCount.java` 로 실행):
 
 ```text
 토큰     1,000개 -> 쌍              1,000,000개 (1,000개 대비 1배)
@@ -689,21 +557,26 @@ fun main() {
 토큰 1,000,000개 -> 쌍      1,000,000,000,000개 (1,000개 대비 1,000,000배)
 ```
 
-토큰이 10배 늘면 비교 쌍은 100배 늘어난다. 1,000개에서 100만 개로 1,000배 늘면 쌍은 100만 배가 된다.
+**결과 해석**
 
-이 값은 표준 Attention 층 하나의 이론적인 쌍 개수다. 실제 계산에는 벡터 차원, 헤드 수, 층 수가 영향을 주고, 상용 모델은 계산과 메모리 사용을 줄이는 최적화를 적용할 수 있다. 이 표로 실제 API 비용이나 응답 시간을 계산하면 안 된다.
+- 토큰이 10배 늘면 쌍은 100배 늘어난다. 토큰이 1,000개에서 100만 개로 1,000배 늘면 쌍은 100만 배가 된다. n²의 성질이다.
+- 20만 토큰과 100만 토큰은 Claude 모델 문서에 나오는 두 가지 컨텍스트 창 크기다. 공식 모델 문서(확인일 2026-11-14)는 Claude Opus 5.5, Claude Sonnet 5.5, Claude Haiku 5.5 등 현재 모델의 컨텍스트 창을 100만 토큰으로 적었다. Claude Haiku 4.5 같은 이전 모델 일부는 20만 토큰으로 적었다.
+- 표의 숫자는 Attention 층 하나에서 비교하는 쌍의 수일 뿐이다. 실제 계산량에는 벡터 차원, 층 수, 헤드 수가 곱해진다. 실제 서비스는 계산을 줄이는 기법도 쓸 수 있다. 그래서 레시피 3의 표로 실제 비용과 응답 시간을 계산하면 안 된다.
+- 실무에서 기억할 점은 "필요 없는 토큰 하나하나가 모든 다른 토큰과의 관계를 늘린다"는 사실이다. 3.8절의 context rot과 같은 방향의 이야기다.
 
-# 예제 4: 긴 자료와 질문을 배치하는 방법
+### 레시피 4. 긴 자료를 Claude에게 줄 때 배치하는 법
 
-긴 정책 문서와 코드를 함께 제공할 때는 자료의 경계와 질문의 위치를 분명하게 만드는 편이 좋다.
+**해결할 문제**: 긴 정책 문서와 코드를 함께 주며 질문할 때, 모델이 필요한 정보를 잘 찾도록 프롬프트를 배치하고 싶다.
 
-Anthropic의 Prompting best practices는 긴 자료를 다룰 때 다음 방법을 권한다.
+**근거**: Claude API 문서 「Prompting best practices」의 "Long context prompting" 절은 2만 토큰 이상의 큰 자료를 다룰 때 세 가지를 권한다.
 
-- 긴 자료를 질문과 지시보다 먼저 배치한다.
-- 여러 문서는 XML 태그로 구분하고 출처를 함께 적는다.
-- 관련 구절을 먼저 인용하게 한 뒤 판단을 요청한다.
+- "Put long-form data at the top"(긴 자료는 위에 둔다): 긴 문서와 입력을 질문, 지시, 예시보다 위에 둔다. 같은 절은 질문을 끝에 두면 시험에서 응답 품질이 최대 30퍼센트까지 좋아질 수 있었다고 적었다. 특히 여러 문서가 섞인 복잡한 입력에서 그렇다고 한다.
+- 문서가 여러 개이면 문서마다 `<document>` 태그로 감싸고, 안에 `<document_content>` 와 `<source>` 같은 하위 태그를 둔다. **XML 태그**(XML tag: `<이름>` 과 `</이름>` 으로 글의 구간을 감싸 이름을 붙이는 표기)는 자료의 경계를 분명히 한다.
+- "Ground responses in quotes"(인용에 근거해 답하게 한다): 긴 문서 작업에서는 먼저 관련 부분을 인용하게 한 뒤 작업을 시킨다. 그러면 모델이 관련 내용에 집중하고 나머지를 무시하는 데 도움이 된다.
 
-주문 API의 환불 정책과 구현을 함께 검토하는 프롬프트는 다음과 같이 구성할 수 있다.
+레시피 2에서 본 인과 마스크와 연결해 보면 배치의 의미가 보인다. 질문이 맨 끝에 있으면, 질문 토큰을 처리하는 순간 앞에 놓인 모든 자료를 볼 수 있다. 공식 문서가 밝힌 근거는 시험 결과이며, 내부 원리를 설명한 것은 아니다. 두 사실을 섞어 단정하지 않도록 주의한다.
+
+**프롬프트** (주문 API 저장소에서 Claude Code에 붙여 넣는 예시다. 마크다운 하나만 쓰므로 언어가 하나다):
 
 ```markdown
 <documents>
@@ -721,17 +594,12 @@ Anthropic의 Prompting best practices는 긴 자료를 다룰 때 다음 방법�
   </document>
 </documents>
 
-먼저 위 두 문서에서 "부분 취소 시 환불 금액 계산"과 관련된 부분을
-그대로 인용해 <quotes> 태그 안에 적어 주세요.
-
-그다음 인용한 내용만 근거로 OrderService의 부분 취소 환불 계산이
-정책과 어긋나는 곳을 찾아 주세요.
-
-정책 문서에서 찾을 수 없는 내용은 추측하지 말고
-"정책에 없음"이라고 적어 주세요.
+먼저 위 두 문서에서 "부분 취소 시 환불 금액 계산"과 관련된 부분을 그대로 인용해 <quotes> 태그 안에 적어 주세요.
+그다음 인용한 내용만 근거로, OrderService 의 부분 취소 환불 계산이 정책과 어긋나는 곳을 찾아 주세요.
+정책 문서에서 찾을 수 없는 내용은 추측하지 말고 "정책에 없음"이라고 적어 주세요.
 ```
 
-가상의 문서에 대한 응답 형태는 다음과 같다.
+**실행 결과 (예시, 공식 문서 기준 재구성)**: 가상의 저장소이므로 실제 실행 결과가 아니다. 공식 문서가 권한 형식대로 답이 오는 모습을 보여 준다.
 
 ```text
 <quotes>
@@ -740,160 +608,147 @@ Anthropic의 Prompting best practices는 긴 자료를 다룰 때 다음 방법�
 </quotes>
 
 정책과 어긋나는 곳:
-- OrderService.partialCancel()의 환불 금액 계산이 쿠폰 할인액을 빼지 않는다.
-  정책은 할인액을 취소 상품 금액 비율대로 나눠 빼도록 정했다.
+- OrderService.partialCancel() 의 환불 금액 계산이 쿠폰 할인액을 빼지 않습니다.
+  정책은 할인액을 취소 상품 금액 비율대로 나눠 빼라고 정했습니다.
 
 정책에 없음:
 - 배송비 환불 여부
 ```
 
-먼저 인용을 받으면 판단이 어떤 문장에 근거했는지 대조하기 쉽다. 인용이 원문과 정확히 같은지는 사람이 다시 확인해야 한다.
+**결과 해석**
 
-XML 태그는 모델의 기능을 바꾸지 않는다. 긴 입력 안에서 문서와 출처, 질문의 경계를 분명하게 표시하는 방법이다.
+- `<quotes>` 구간이 먼저 나오므로, 사람은 답이 어떤 문장에 근거했는지 바로 대조할 수 있다. 인용이 원문에 실제로 있는지 확인하는 일은 사람 몫이다.
+- "정책에 없음" 항목은 프롬프트의 마지막 지시가 작동한 모습이다. 자료에 없는 내용을 지어내지 않게 하는 지시다.
+- Claude Code에서는 파일 내용을 직접 붙여 넣는 대신 `@` 파일 참조로 넣는 방법이 더 흔하다. 파일 참조는 19장에서 다룬다. 어느 방식이든 "자료가 위, 질문이 아래" 원칙은 같다.
 
-Claude Code에서는 내용을 직접 붙여 넣는 대신 파일 경로나 파일 참조 기능을 사용할 수 있다. 어떤 방법을 사용하더라도 관련 자료만 선택하고, 자료와 질문의 구분을 명확하게 해야 한다.
+## 5. 버전 차이 박스
 
-# 원 논문과 현재 Claude를 구분해야 한다
+이 장은 Claude Code 기능이 아니라 모델 구조의 개념을 다루므로, Claude Code 버전에 따른 차이는 없다. 대신 2017년 원 논문의 설정과, 작성 시점 Claude 공식 문서에서 확인되는 사실을 나란히 놓는다. 원 논문의 값을 작성 시점의 Claude에 그대로 대입하지 않도록 하기 위한 표다.
 
-Transformer의 원리를 설명할 때 2017년 원 논문의 설정과 현재 상용 모델의 공개 정보를 섞기 쉽다.
-
-| 항목 | 원 논문 Transformer | Claude 공식 문서에서 확인 가능한 내용 |
+| 항목 | 원 논문 Transformer (2017) | Claude (작성 시점 공식 문서, 확인일 2026-11-14) |
 |---|---|---|
-| 처음 다룬 작업 | 영어·독일어, 영어·프랑스어 기계 번역 | 대화, 코딩, 도구 사용 등 다양한 작업 |
-| 구조 | 인코더 6층과 디코더 6층 | 자기회귀 언어 모델이라는 설명만 확인 가능 |
-| 벡터와 헤드 | `d_model = 512`, 헤드 8개, 헤드당 64차원 | 세부 층 수, 벡터 크기, 헤드 수는 공개 문서에서 확인할 수 없음 |
-| 위치 정보 | 사인·코사인 위치 인코딩 | 구체적인 방식은 공개 문서에서 확인할 수 없음 |
-| 입력 길이 | 문장 단위 번역 | 2026년 11월 25일 현재 주요 모델은 최대 100만 토큰 |
-| 긴 입력에 대한 안내 | `n < d`일 때 Self-Attention의 계산상 장점을 설명 | 토큰이 늘면 정확도와 회수율이 낮아질 수 있다고 안내 |
+| 처음 목적 | 기계 번역 (영어에서 독일어, 영어에서 프랑스어) | 범용 대화, 코딩, 에이전트 작업 |
+| 구조 | 인코더 6층과 디코더 6층 | 공식 문서는 "자기회귀 언어 모델"이라고만 밝힘. 층 수와 세부 구조는 확인한 문서에 없음 |
+| 벡터 차원과 헤드 수 | `d_model` 512, 헤드 8개, 헤드당 64차원 (기본 모델) | 확인한 문서에 없음 |
+| 위치 정보 | 사인과 코사인 위치 인코딩 | 확인한 문서에 없음 |
+| 다룰 수 있는 입력 길이 | 문장 단위 번역 | 현재 모델 다수 100만 토큰, 일부 이전 모델 20만 토큰 |
+| 긴 입력에 대한 문서의 경고 | 논문은 n이 d보다 작을 때 Self-Attention이 빠르다고 적음 | "more context isn't automatically better", 토큰이 늘면 정확도와 회수율이 떨어짐(context rot) |
 
-원 논문의 `512차원`, `8개 헤드`, `6개 층`은 Transformer를 설명하는 좋은 예다. 하지만 Claude의 실제 구조라고 소개하면 안 된다. 공개된 사실과 설명을 위한 예시를 구분해야 한다.
+## 6. 실무에서 쓰는 법과 자주 생기는 실수
 
-# 실무에서 적용하는 방법
+### 6.1 실무에서 쓰는 법
 
-## 관련 자료만 선택한다
+팀 리더이자 백엔드 개발자가 Claude Code를 쓸 때 이 장의 개념이 쓰이는 자리는 다음과 같다.
 
-주문 취소 버그를 고친다면 저장소 전체보다 다음 자료부터 제공하는 편이 낫다.
+- **관련 자료만 고른다.** 주문 취소 버그를 고칠 때 저장소 전체를 읽히기보다 `OrderService`, `Order`, 관련 테스트, 오류 로그를 먼저 준다. 필요 없는 토큰은 모든 다른 토큰과의 관계를 늘리고, context rot의 원인이 된다.
+- **긴 자료는 위에, 질문은 아래에 둔다.** 정책 문서나 긴 로그를 줄 때는 자료를 먼저 붙이고 질문과 지시를 마지막에 쓴다. 공식 문서가 시험 결과로 권한 배치다.
+- **자료마다 경계를 표시한다.** 문서가 여럿이면 XML 태그로 감싸고 출처를 적는다. 코드, 로그, 요구사항이 섞이지 않게 한다.
+- **인용 먼저, 판단 나중이다.** 긴 문서에 근거한 판단이 필요하면 관련 부분을 먼저 인용하게 한다. 사람이 근거를 대조하기 쉬워진다.
+- **작업이 바뀌면 컨텍스트를 비운다.** 관련 없는 이전 작업의 대화가 남아 있으면 다음 작업의 토큰과 섞인다. `/clear` 같은 명령은 31장에서 다룬다.
+- **팀원에게 설명할 때** "모델이 집중한다"는 표현보다 "입력 안의 토큰끼리 섞는 비율을 계산한다"고 설명한다. 그러면 Attention을 사실 확인이나 기억으로 오해하는 일을 줄일 수 있다.
 
-- 오류가 발생한 `OrderService`
-- 주문과 환불 도메인 객체
-- 관련 테스트
-- 실제 오류 로그
-- 환불 정책 문서
+### 6.2 증상, 원인, 해결
 
-필요한 정보가 없으면 추가로 읽게 하면 된다. 처음부터 모든 파일과 로그를 넣으면 비용이 늘고 중요한 조건이 묻힐 수 있다.
-
-## 긴 자료는 위에, 질문은 아래에 둔다
-
-정책 문서와 긴 로그를 먼저 배치하고, 모델이 해야 할 일과 출력 형식을 마지막에 둔다. 여러 문서를 함께 사용할 때는 파일명이나 출처를 표시한다.
-
-## 인용과 판단을 분리한다
-
-긴 문서에 근거한 판단이 필요하다면 관련 구절을 먼저 찾게 한다. 다음 단계에서 그 인용만 근거로 비교하거나 결론을 내리게 한다.
-
-이 방법은 모델의 답을 자동으로 사실로 만들어 주지는 않는다. 사람이 원문과 인용을 대조하기 쉽게 만든다.
-
-## 작업이 달라지면 컨텍스트를 나눈다
-
-환불 버그를 해결한 뒤 인증 구조를 설계한다면 새 세션을 사용하는 편이 낫다. 이전 작업의 코드와 로그가 새 작업에 필요하지 않기 때문이다.
-
-계속 적용해야 하는 팀 규칙은 대화에만 남기지 않는다. 저장소의 지침 파일이나 문서에 기록해 새 세션에서도 다시 제공되게 한다.
-
-## Attention을 사실 확인으로 사용하지 않는다
-
-모델이 어떤 단어에 높은 Attention 가중치를 줬다는 사실은 그 문장이 옳다는 증거가 아니다. 정책은 원문으로, 코드는 테스트로, 현재 제품 정보는 공식 문서로 검증해야 한다.
-
-# 자주 발생하는 문제
-
-| 증상 | 원인 | 해결 방법 |
+| 증상 | 원인 | 해결 |
 |---|---|---|
-| 긴 문서 가운데 있는 중요한 조건을 빠뜨린다 | 토큰이 많아지며 정확도와 회수율이 낮아졌다 | 관련 문서만 남기고, 근거 구절을 먼저 인용하게 한다 |
-| 긴 로그를 붙였더니 로그 요약만 하고 질문에 답하지 않는다 | 자료와 질문의 경계가 불분명하다 | 자료를 먼저 배치하고 질문과 출력 형식을 마지막에 둔다 |
-| 높은 Attention 가중치를 사실 확인 결과로 해석한다 | 가중치와 검증을 혼동했다 | 원문, 공식 문서, 테스트로 따로 검증한다 |
-| 새 세션이 이전에 알려 준 규칙을 모른다 | 현재 입력에 규칙이 포함되지 않았다 | 계속 적용할 규칙을 저장소 지침 파일에 기록한다 |
-| 100만 토큰 창이므로 저장소 전체를 넣어도 된다고 생각한다 | 입력 상한과 정보 회수 품질을 같은 것으로 봤다 | 작업에 필요한 범위를 먼저 고른다 |
-| 원 논문의 헤드 수와 벡터 크기를 Claude의 구조라고 설명한다 | 공개된 사실과 설명용 예시를 구분하지 않았다 | 모델 공식 문서에서 공개한 정보까지만 사용한다 |
+| 긴 문서 여러 개를 붙였더니 중간 문서의 중요한 조건을 빠뜨린 답이 옴 | 토큰 수가 늘어 정확도와 회수율이 떨어짐(context rot) | 필요한 문서만 남기고, 관련 부분을 먼저 인용하게 한 뒤 판단을 시킨다. |
+| 질문을 맨 앞에 쓰고 긴 로그를 뒤에 붙였더니 답이 로그 요약에 머묾 | 공식 문서가 권한 배치와 반대 | 로그를 위에, 질문과 지시를 맨 아래에 둔다. |
+| "모델이 이 문장에 집중했으니 맞는 말"이라고 팀원이 판단함 | Attention 가중치를 사실 검증으로 오해 | 가중치는 섞는 비율이라는 점을 짚고, 근거는 원문 대조와 테스트로 확인한다. |
+| 지난 세션에서 알려 준 규칙을 모델이 모름 | 모델은 요청 사이에 기억하지 않음. 이번 입력에 없는 토큰은 Attention이 볼 수 없음 | 규칙을 매번 입력에 들어가는 곳(`CLAUDE.md` 등, 34장)에 둔다. |
+| 컨텍스트 창이 100만 토큰이니 저장소 전체를 넣으면 된다고 생각함 | 창의 크기와 회수 품질을 같은 것으로 봄 | 창의 크기는 상한일 뿐이다. 작업에 필요한 범위를 먼저 고른다. |
+| 원 논문의 512차원, 8헤드를 Claude의 구조로 소개함 | 원 논문 값과 현재 상용 모델을 구분하지 않음 | 공개된 사실만 쓴다. Claude 공식 문서는 자기회귀 언어 모델이라는 점과 컨텍스트 창 크기를 밝힌다. |
 
-# 이해 확인
+## 7. 이해 확인
 
-1. **Attention 계산의 세 단계는 무엇인가?**
-   - Query와 Key로 관련도 점수를 계산하고, softmax로 합이 1인 가중치를 만들고, 그 가중치대로 Value를 섞는다.
-2. **인과 마스크를 적용하면 가린 칸 외의 가중치도 바뀌는 이유는 무엇인가?**
-   - 가린 칸의 지수 값이 0이 된 뒤, 남은 칸이 합 1을 다시 나눠 가지기 때문이다.
-3. **Self-Attention만으로 토큰 순서를 구분하기 어려운 이유는 무엇인가?**
-   - 내적과 가중 평균에는 토큰의 위치가 직접 들어 있지 않기 때문이다. 위치 정보를 임베딩에 추가해 해결한다.
-4. **토큰 수가 10만 개에서 100만 개로 늘면 표준 Self-Attention의 비교 쌍은 몇 배가 되는가?**
-   - 토큰은 10배, 비교 쌍은 `10²`인 100배가 된다.
-5. **컨텍스트 창이 크더라도 관련 없는 자료를 모두 넣지 않는 편이 좋은 이유는 무엇인가?**
-   - 입력이 길수록 계산과 비용이 늘고, 정확도와 정보 회수율이 낮아지는 context rot이 나타날 수 있기 때문이다.
-6. **Self-Attention이 회사의 최신 배포 이력을 자동으로 참고할 수 있는가?**
-   - 참고할 수 없다. 현재 입력에 들어온 토큰만 처리한다. 배포 이력은 파일, 검색, 도구 등을 통해 입력에 제공해야 한다.
+1. Attention 계산을 세 단계로 말해 보자.
+   - 정답: Query와 각 Key의 내적을 √d_k 로 나눠 관련도 점수를 매기고, softmax로 합이 1인 가중치로 바꾸고, 가중치대로 Value를 섞어(가중 평균) 새 벡터를 만든다. 레시피 2의 "주문" 줄이 세 단계를 그대로 보여 준다.
+2. 레시피 2에서 인과 마스크를 켰더니 "취소"의 가중치가 [0.20, 0.40, 0.40]에서 [0.33, 0.67, 0.00]으로 바뀌었다. 왜 셋째 칸만 0이 되지 않고 앞의 두 칸 값도 바뀌었는가?
+   - 정답: 셋째 칸 점수를 −∞로 바꾸면 바꾼 칸의 지수 값이 0이 된다. softmax는 남은 칸의 지수 값을 남은 합으로 다시 나누므로, 합 1을 앞의 두 칸이 나눠 가진다. 그래서 두 칸의 값이 함께 커진다.
+3. Self-Attention만으로는 "주문을 취소한 뒤 결제를 환불한다"와 "결제를 환불한 뒤 주문을 취소한다"를 구분하지 못하는 이유는 무엇이고, 무엇으로 해결하는가?
+   - 정답: 내적과 가중 평균은 토큰의 순서와 상관없이 같은 결과를 내기 때문이다. 토큰의 자리 정보를 벡터로 만들어 임베딩에 더하는 위치 인코딩으로 해결한다.
+4. 입력 토큰이 10만 개에서 100만 개로 늘면 Self-Attention 층 하나가 비교하는 쌍의 수는 몇 배가 되는가?
+   - 정답: 100배이다. 쌍의 수는 n²에 비례하므로, n이 10배가 되면 쌍은 10² = 100배가 된다. 레시피 3의 결과에서 1만 배와 100만 배를 비교해도 같다.
+5. 컨텍스트 창이 100만 토큰인 모델에 관련 없는 문서까지 모두 넣는 것이 좋지 않은 이유를 공식 문서의 표현으로 설명해 보자.
+   - 정답: Claude API 문서는 "more context isn't automatically better"라고 적고, 토큰 수가 늘면 정확도와 회수율이 떨어지는 context rot을 설명한다. 그래서 컨텍스트에 무엇을 넣을지 고르는 일이 공간의 크기만큼 중요하다.
+6. 팀원이 "Attention이 있으니 모델은 우리 회사 최신 배포 이력도 알아서 참고한다"고 말한다. 무엇이 틀렸는가?
+   - 정답: Self-Attention은 이미 입력에 들어온 토큰끼리만 계산한다. 입력에 없는 최신 배포 이력은 볼 수 없으므로, 도구나 검색으로 가져와 입력에 넣어야 한다.
 
-# 정리
+## 8. 오늘의 정리
 
-Transformer는 토큰 사이의 관계를 Attention으로 계산한다. 글은 토큰으로 나뉘고, 각 토큰은 임베딩 벡터로 바뀐다. 위치 정보가 토큰 순서를 알려 준다.
+- Transformer는 2017년 「Attention Is All You Need」에서 제안된 구조이며, 토큰끼리의 관계를 Attention으로 계산한다.
+- 글은 토큰으로 나뉘고, 토큰은 임베딩 벡터가 되고, 위치 인코딩이 순서를 알려 준다.
+- Self-Attention은 "점수 매기기(Query와 Key의 내적 ÷ √d_k), 비중으로 바꾸기(softmax), 섞기(Value 가중 평균)" 세 단계다. 멀티헤드 어텐션은 Attention 계산을 여러 관점으로 동시에 한다.
+- 글을 생성하는 쪽(디코더)은 인과 마스크로 뒤쪽 토큰을 가려 앞쪽 토큰만 본다. Claude 공식 문서는 Claude의 바탕 모델을 자기회귀 언어 모델이라고 밝힌다.
+- Self-Attention의 비교 쌍은 n²으로 늘어난다. 토큰이 10배 늘면 쌍은 100배 늘어난다.
+- 토큰 수가 늘면 정확도와 회수율이 떨어진다(context rot). 컨텍스트는 많이 넣지 않고 잘 골라서 넣는다.
+- 긴 자료는 위에, 질문은 아래에 두고, 자료마다 XML 태그로 경계를 표시하고, 인용을 먼저 받는 배치가 공식 권고다.
 
-Self-Attention은 Query와 Key의 내적으로 관련도 점수를 만들고, softmax로 가중치를 계산하고, 그 가중치대로 Value를 섞는다. 멀티헤드 어텐션은 이 계산을 여러 묶음에서 동시에 수행한다.
+## 9. 다음 장
 
-글을 생성하는 구조는 인과 마스크를 사용해 아직 만들지 않은 뒤쪽 토큰을 가린다. 모델은 지금까지의 입력과 출력을 바탕으로 다음 토큰을 하나씩 만든다.
+- [4장](/tech-blog/post/0149-token-tokenizer-bpe/) — 토큰과 토크나이저 글자가 토큰으로 바뀌는 과정
+- 이 장에서는 "글은 토큰의 줄로 바뀐다"는 사실만 전제로 썼다. 다음 장에서는 토큰이 정확히 무엇인지 다룬다. 한국어와 영어와 코드가 토큰으로 어떻게 나뉘는지, 토큰 수를 공식 방법(Token counting API)으로 세는 법도 다룬다.
 
-표준 Self-Attention의 비교 쌍은 토큰 수의 제곱으로 늘어난다. 상용 모델은 여러 최적화를 적용할 수 있으므로 이론적인 쌍 개수로 실제 비용을 계산할 수는 없다.
+## 출처
 
-컨텍스트 창이 크다고 모든 자료를 넣는 것이 좋은 것은 아니다. 관련 자료만 고르고, 자료의 경계를 표시하고, 질문을 분명하게 작성해야 한다. 긴 문서에서는 근거를 먼저 찾고 판단을 나중에 시키는 방법이 유용하다.
+- [Vaswani 외, Attention Is All You Need (arXiv 1706.03762)](https://arxiv.org/abs/1706.03762) — 논문 제목과 저자, 2017-06-12 최초 제출, Transformer가 Attention만으로 된 구조라는 초록의 근거
+- [Attention Is All You Need HTML 판 (arXiv 1706.03762v7)](https://arxiv.org/html/1706.03762v7) — Scaled Dot-Product Attention 식과 √d_k 로 나누는 이유, 멀티헤드 식과 h=8, d_k=d_v=64, d_model=512, 사인 코사인 위치 인코딩 식과 위치 정보가 필요한 이유, 표 1의 층별 계산량과 순차 연산 수와 최대 경로 길이, 디코더 마스킹("prevent leftward information flow", −∞), 인코더와 디코더 각 6층, 학습된 임베딩, GPU 8개로 3.5일 학습의 근거
+- [Claude API 문서, Context windows](https://platform.claude.com/docs/en/build-with-claude/context-windows) — 컨텍스트 창의 정의, "more context isn't automatically better", 토큰 수가 늘면 정확도와 회수율이 떨어지는 context rot, 무엇을 넣을지 고르는 일이 중요하다는 문장, 모델별 100만 토큰과 20만 토큰 창의 근거
+- [Claude API 문서, Glossary](https://platform.claude.com/docs/en/about-claude/glossary) — Claude의 바탕 모델이 다음 단어를 예측하도록 사전 학습된 자기회귀 언어 모델이라는 문장, LLM과 토큰의 정의
+- [Claude API 문서, Models overview](https://platform.claude.com/docs/en/models/overview) — 작성 시점 현재 모델 이름(Claude Opus 5.5, Sonnet 5.5, Haiku 5.5 등)과 모델별 컨텍스트 창 크기의 근거 (확인일 2026-11-14)
+- [Claude API 문서, Prompting best practices의 Long context prompting 절](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) — 2만 토큰 이상 자료는 위에 두고 질문은 끝에 둔다는 권고, 질문을 끝에 두면 시험에서 응답 품질이 최대 30퍼센트 좋아질 수 있다는 문장, `<document>` 태그 구조, 인용에 근거해 답하게 하는 방법의 근거
+- [Anthropic Engineering, Effective context engineering for AI agents (2025-09-29)](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) — 모든 토큰이 전체 컨텍스트의 다른 모든 토큰을 볼 수 있어 n²개의 쌍 관계가 생긴다는 설명, 어텐션 예산, 짧은 시퀀스가 학습 데이터에 더 흔하다는 설명, 위치 인코딩 보간, 절벽이 아닌 성능 내리막, needle-in-a-haystack 측정에서 드러난 context rot의 근거
+- [Claude Code 문서, Best practices](https://code.claude.com/docs/en/best-practices) — 100만 토큰 창과 자동 압축이 있어도 작업 사이에 `/clear` 가 가치 있고 초점이 맞는 컨텍스트가 더 좋은 답과 낮은 비용을 준다는 문장의 근거
 
-다음 글에서는 글이 토큰으로 나뉘는 과정과, 한국어·영어·코드의 토큰 수가 달라지는 이유를 살펴본다.
+## 용어 정의
 
-# 용어 정의
+> 본문에 처음 나온 순서대로 정리했다. 정의 안에서 새로 등장한 용어는 끌어들인 항목 바로 아래에 들여 써서 추가했다. 새 용어가 더 나오지 않을 때까지 반복했다.
 
-- **Transformer**: 토큰 사이의 관계를 Attention으로 계산해 문맥을 처리하는 신경망 구조다.
-- **신경망**: 숫자를 입력받아 곱셈, 덧셈, 변환을 여러 층에서 반복해 결과를 만드는 계산 구조다.
-- **LLM**: 많은 파라미터와 대규모 텍스트로 학습한 언어 모델이다.
-- **언어 모델**: 앞의 문맥을 바탕으로 다음 토큰의 확률을 계산하는 모델이다.
-- **Attention**: 다른 토큰의 정보를 얼마만큼 섞을지 가중치를 계산하는 연산이다.
-- **Self-Attention**: 같은 입력 안의 토큰들이 서로를 참고해 자신의 벡터를 갱신하는 Attention이다.
-- **토큰**: 모델이 글을 처리하는 단위다. 단어 전체나 일부, 문장 부호 등에 대응할 수 있다.
-- **토크나이저**: 글을 토큰으로 나누고 토큰을 다시 글로 바꾸는 도구다.
-- **벡터**: 숫자를 순서대로 나열한 것이다.
-- **차원**: 벡터에 들어 있는 숫자의 개수다.
-- **임베딩**: 토큰을 학습된 숫자 벡터로 표현한 것이다.
-- **파라미터**: 학습 과정에서 정해지는 모델 내부의 숫자다.
-- **행렬**: 숫자를 행과 열의 표 형태로 나열한 것이다. 벡터를 다른 벡터로 변환할 때 사용한다.
-- **Query**: Attention에서 현재 토큰이 찾으려는 정보를 나타내는 벡터다.
-- **Key**: Query와 비교하여 관련도 점수를 만드는 벡터다.
-- **Value**: 어텐션 가중치를 곱해 실제로 섞는 정보 벡터다.
-- **내적**: 같은 위치의 벡터 값끼리 곱한 뒤 모두 더하는 계산이다.
-- **softmax**: 숫자 목록을 0과 1 사이이면서 합이 1인 비중으로 바꾸는 함수다.
-- **어텐션 가중치**: 각 토큰의 Value를 얼마만큼 섞을지 나타내는 비중이다.
-- **가중 평균**: 각 값에 서로 다른 비중을 곱해 더한 결과다.
-- **Scaled Dot-Product Attention**: Query와 Key의 내적을 `√d_k`로 나눈 뒤 softmax를 적용하고 Value를 섞는 Attention 계산 방식이다.
-- **멀티헤드 어텐션**: Query, Key, Value를 여러 묶음으로 나눠 Attention을 각각 계산하고 결과를 합치는 방식이다.
-- **헤드**: 멀티헤드 어텐션에서 독립된 Query, Key, Value 행렬로 Attention을 계산하는 단위다.
-- **피드포워드 네트워크**: Transformer 층에서 각 토큰의 벡터를 다른 토큰과 섞지 않고 변환하는 신경망이다.
-- **위치 인코딩**: 토큰의 위치를 벡터로 표현해 임베딩에 추가하는 값이다.
-- **인코더**: 원 논문 Transformer에서 입력 문장 전체를 문맥 벡터로 바꾸는 부분이다.
-- **디코더**: 지금까지 만든 출력을 참고해 다음 토큰을 생성하는 부분이다.
-- **인과 마스크**: 현재 위치보다 뒤의 토큰에 대한 Attention 가중치를 0으로 만들어 미래 정보를 보지 못하게 하는 장치다.
-- **자기회귀**: 지금까지 만든 출력을 다시 입력에 포함해 다음 값을 하나씩 생성하는 방식이다.
-- **디코더 전용 구조**: 인코더 없이 인과 마스크를 사용하는 Transformer 층으로 다음 토큰을 생성하는 구조다.
-- **RNN**: 토큰을 앞에서부터 순서대로 처리하며 이전 단계의 정보를 다음 단계로 전달하는 신경망이다.
-- **병렬화**: 여러 계산을 동시에 처리해 전체 시간을 줄이는 방법이다.
-- **GPU**: 같은 종류의 계산을 대량으로 병렬 처리하는 데 강한 연산 장치다.
-- **시간 복잡도**: 입력 크기가 커질 때 계산량이 어떤 비율로 늘어나는지 나타내는 표기다.
-- **컨텍스트 창**: 모델이 한 번의 응답을 만들 때 참고할 수 있는 입력과 출력의 전체 범위다.
-- **context rot**: 컨텍스트가 길어질수록 모델이 정보를 정확히 찾고 사용하는 능력이 낮아지는 현상이다.
-- **프롬프트**: 모델에 보내는 질문, 지시, 자료를 포함한 입력이다.
-- **XML 태그**: `<이름>`과 `</이름>`으로 구간의 시작과 끝을 표시하는 표기다.
-- **기계 번역**: 한 언어의 글을 다른 언어로 자동 변환하는 작업이다.
-- **에이전트**: 목표를 받아 계획하고 도구를 사용하며 여러 단계를 수행하는 AI 시스템이다.
-
-# 참고 자료
-
-- [Attention Is All You Need](https://arxiv.org/abs/1706.03762) — Transformer 원 논문
-- [Attention Is All You Need HTML](https://arxiv.org/html/1706.03762v7) — Attention 식, 멀티헤드 어텐션, 위치 인코딩, 인코더와 디코더, 계산량 관련 논문 본문
-- [Claude Context windows](https://platform.claude.com/docs/en/build-with-claude/context-windows) — 컨텍스트 창과 context rot 설명
-- [Anthropic Glossary](https://platform.claude.com/docs/en/about-claude/glossary) — 컨텍스트 창과 자기회귀 언어 모델 관련 용어
-- [Claude Models overview](https://platform.claude.com/docs/en/models/overview) — 현재 모델과 컨텍스트 창 정보
-- [Prompting best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) — 긴 자료 배치, XML 구분, 인용 활용 방법
-- [Effective context engineering for AI agents](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents) — 긴 컨텍스트와 정보 선택에 관한 Anthropic 글
-- [Best practices for Claude Code](https://code.claude.com/docs/en/best-practices) — Claude Code의 컨텍스트 관리 방법
-
-
+- **Transformer(트랜스포머)** — 토큰 사이의 관계를 Attention으로 계산해 문맥을 처리하는 신경망 구조다. 2017년 Vaswani 외 8명의 논문 「Attention Is All You Need」에서 제안되었다. 오늘날 많은 대규모 언어 모델의 바탕이다.
+  - **신경망(neural network)** — 숫자를 받아 곱하기, 더하기, 간단한 변환을 여러 겹 반복해 결과를 내는 계산 구조다. 곱하고 더하는 데 쓰는 숫자(파라미터)를 학습으로 정한다.
+  - **학습(training)** — 데이터를 보여 주며 모델의 출력이 목표에 가까워지도록 파라미터를 조금씩 고쳐 나가는 과정이다.
+- **LLM(Large Language Model, 대규모 언어 모델)** — 아주 많은 파라미터를 가지고 대량의 글로 학습한 언어 모델이다. 글을 만들고, 질문에 답하고, 요약하는 일을 한다. Claude도 LLM에 바탕을 둔다.
+  - **언어 모델(language model)** — 앞 글이 주어졌을 때 다음에 올 토큰이 무엇일지 확률로 계산하는 모델이다.
+- **Attention(어텐션)** — 토큰 하나를 처리할 때 다른 토큰의 정보를 얼마만큼 섞을지 비중을 계산하는 연산이다. 관련도 점수를 매기고, softmax로 비중을 만들고, 비중대로 정보를 섞는다. 사실 검증이나 검색 기능이 아니다.
+- **context rot(컨텍스트 부패)** — 컨텍스트의 토큰 수가 늘어날수록 모델이 컨텍스트 안의 정보를 정확히 찾아 쓰는 능력이 떨어지는 현상이다. Claude API 문서가 쓰는 이름이다. 26장에서 자세히 다룬다.
+- **파라미터(parameter)** — 모델이 학습으로 정한 숫자 값이다. 모델의 지식과 능력이 이 숫자들에 담긴다. Transformer에서는 임베딩 표와 각종 행렬의 숫자가 파라미터다.
+- **추론(inference)** — 학습을 마친 모델에 입력을 넣어 출력을 얻는 일이다. 언어 모델에서는 다음 토큰을 하나씩 만들어 내는 과정이다. 추론 중에는 파라미터가 바뀌지 않는다.
+- **토큰(token)** — 모델이 글을 처리하는 작은 단위다. 단어 전체, 단어의 일부, 문장 부호, 공백 묶음이 될 수 있다. 4장에서 자세히 다룬다.
+- **RNN(Recurrent Neural Network, 순환 신경망)** — 토큰을 앞에서부터 하나씩 차례로 읽으며, 이전까지의 정보를 다음 단계로 넘기는 신경망이다. 순서대로 처리하므로 병렬화가 어렵고, 멀리 떨어진 토큰의 관계를 전하려면 여러 단계를 거친다.
+  - **병렬화(parallelization)** — 여러 계산을 동시에 나눠 처리해 전체 시간을 줄이는 일이다.
+- **피드포워드(feed-forward network)** — Transformer 층 안에서 토큰 하나의 벡터를 다른 토큰과 섞지 않고 혼자 변환하는 작은 신경망이다. 토큰끼리 정보를 주고받는 일은 Attention 부분이 맡는다.
+- **벡터(vector)** — 숫자 여러 개를 순서대로 늘어놓은 것이다. 숫자의 개수를 차원이라고 부른다.
+  - **차원(dimension)** — 벡터에 들어 있는 숫자의 개수다. 원 논문의 기본 모델에서 토큰 벡터는 512차원이다.
+- **임베딩(embedding)** — 토큰 하나를 학습으로 정해진 숫자 벡터로 바꾼 것이다. 비슷한 맥락에서 쓰이는 토큰은 비슷한 벡터를 갖는 경향이 있다. 임베딩만으로는 문맥이 반영되지 않는다.
+- **Self-Attention(셀프 어텐션)** — 한 입력 안의 토큰들이 서로를 참고해 자기 벡터를 고치는 Attention이다. "Self"는 같은 입력 안이라는 뜻이다. 바깥 문서를 찾아오지 않는다.
+- **행렬(matrix)** — 숫자를 가로세로 표 모양으로 늘어놓은 것이다. 벡터에 행렬을 곱하면 다른 벡터가 나온다. 모델 파라미터의 대부분이 행렬 안의 숫자다.
+- **Query(쿼리, 질의 벡터)** — Attention에서 지금 처리하는 토큰이 어떤 정보를 찾는지 나타내는 벡터다. 점수를 매길 때 기준 쪽에 놓인다. 토큰 벡터에 학습된 행렬을 곱해 만든다.
+- **Key(키, 열쇠 벡터)** — Attention에서 각 토큰이 어떤 정보와 잘 맞는지 나타내는 벡터다. Query와 내적해 관련도 점수를 낸다. 데이터베이스의 키와는 다른 개념이다.
+- **Value(밸류, 값 벡터)** — Attention에서 각 토큰이 실제로 건네줄 정보를 담은 벡터다. 어텐션 가중치를 곱해 더하는 재료다.
+- **내적(dot product)** — 길이가 같은 두 벡터에서 같은 자리 숫자끼리 곱한 뒤 모두 더한 값이다. 두 벡터가 같은 방향을 가리킬수록 커진다.
+- **softmax(소프트맥스)** — 숫자 목록의 각 값에 지수 함수를 적용한 뒤 전체 합으로 나눠, 모두 0과 1 사이이고 합이 1인 비중으로 바꾸는 함수다. 큰 값에 비중을 몰아주는 성질이 있다.
+  - **지수 함수(exponential function)** — e(약 2.718)를 입력값만큼 거듭제곱하는 함수다. 입력이 조금만 커져도 결과가 빠르게 커지고, 입력이 음의 무한대이면 결과가 0이다.
+- **어텐션 가중치(attention weight)** — softmax로 얻은, 각 토큰의 정보를 얼마만큼 섞을지 나타내는 0과 1 사이의 값이다. 한 토큰에 대한 가중치의 합은 1이다.
+- **가중 평균(weighted average)** — 값마다 비중을 곱해 더한 평균이다. 비중이 큰 값이 결과에 더 큰 영향을 준다.
+- **기울기(gradient)** — 학습 중 파라미터를 어느 방향으로 얼마나 고칠지 알려 주는 값이다. 기울기가 너무 작으면 학습이 거의 진행되지 않는다.
+- **Scaled Dot-Product Attention(크기 조정 내적 어텐션)** — 원 논문이 쓴 Attention 계산 방식으로, Query와 Key의 내적을 √d_k 로 나눠 크기를 조정한 뒤 softmax를 적용하고 Value를 섞는다. 식은 `softmax(Q × Kᵀ ÷ √d_k) × V` 이다.
+- **GPU(Graphics Processing Unit)** — 같은 종류의 계산 수천 개를 동시에 처리하는 데 강한 연산 장치다. 원래 그래픽 처리용이었지만 신경망 학습과 추론에 널리 쓴다.
+- **멀티헤드 어텐션(multi-head attention)** — Query, Key, Value를 여러 묶음으로 나눠 묶음마다 Attention을 따로 계산한 뒤, 결과를 이어 붙여 원래 크기로 되돌리는 방식이다. 여러 종류의 관계를 동시에 담을 수 있다.
+- **헤드(head)** — 멀티헤드 어텐션에서 자기만의 Query, Key, Value 행렬을 가지고 Attention을 한 번 계산하는 단위다. 원 논문의 기본 모델은 헤드 8개를 쓴다.
+- **위치 인코딩(positional encoding)** — 토큰이 몇 번째 자리에 있는지를 숫자 벡터로 나타내 임베딩에 더해 주는 값이다. Attention 계산 자체에는 순서 정보가 없어서 필요하다. 원 논문은 사인과 코사인 함수로 만들었다.
+- **인코더(encoder)** — 원 논문 Transformer에서 입력 문장 전체를 읽어 문맥이 담긴 벡터들로 바꾸는 부분이다. 입력의 모든 토큰을 앞뒤 구분 없이 본다.
+- **디코더(decoder)** — 원 논문 Transformer에서 지금까지 만든 출력을 보며 다음 토큰을 하나씩 만드는 부분이다. 인과 마스크로 아직 만들지 않은 뒤쪽 토큰을 가린다.
+- **인과 마스크(causal mask)** — Attention 점수에서 현재 토큰보다 뒤에 있는 토큰의 칸을 음의 무한대로 바꿔, softmax 뒤 가중치가 0이 되게 하는 장치다. 생성하는 모델이 앞쪽 토큰만 보게 만든다.
+- **자기회귀(autoregressive)** — 지금까지 만든 출력을 다시 입력으로 넣어 다음 값을 하나씩 만들어 가는 방식이다. Claude API 용어집은 Claude의 바탕 모델을 자기회귀 언어 모델이라고 설명한다.
+  - **사전 학습(pretraining)** — 레이블 없는 대량의 글로 언어 모델을 처음 학습시키는 과정이다. Claude의 경우 앞 문맥이 주어졌을 때 다음 단어를 예측하도록 학습한다고 용어집에 적혀 있다.
+  - **레이블(label)** — 학습 데이터에 사람이 붙인 정답 표시다. 사전 학습은 다음 단어 자체가 정답 역할을 하므로 따로 레이블을 붙이지 않는다.
+- **디코더 전용 구조(decoder-only architecture)** — 인코더 없이 인과 마스크를 쓴 층만 쌓아, 입력과 출력을 한 줄의 토큰으로 이어 다음 토큰을 예측하는 Transformer 구조다. 글을 이어 쓰는 생성 모델에 널리 쓰인다.
+- **시간 복잡도(time complexity)** — 입력 크기가 커질 때 계산량이 어떤 비율로 늘어나는지 나타낸 것이다. O(n²)은 입력이 2배가 되면 계산이 약 4배가 된다는 뜻이다.
+- **컨텍스트 창(context window)** — 모델이 답을 만들 때 참고할 수 있는 글 전체이며, 답 자체도 포함한다. 학습에 쓴 대량의 데이터와 다르며, 모델의 작업 기억에 해당한다. 5장에서 자세히 다룬다.
+- **프롬프트(prompt)** — 모델에 보내는 지시와 자료의 묶음이다. 모델은 이번 요청의 프롬프트에 든 토큰만 보고 답을 만든다.
+- **어텐션 예산(attention budget)** — 모델이 많은 컨텍스트를 처리할 때 나눠 쓰는 한정된 주의 능력을 예산에 빗댄 표현이다. Anthropic 엔지니어링 글이 쓰는 말이며, 토큰이 늘 때마다 조금씩 줄어든다고 설명한다.
+- **위치 인코딩 보간(position encoding interpolation)** — 학습 때 본 길이보다 긴 입력을 처리하려고 위치 정보를 촘촘하게 늘려 맞추는 기법이다. 더 긴 입력을 다룰 수 있는 대신 위치를 이해하는 정밀도가 조금 떨어질 수 있다.
+- **needle-in-a-haystack(건초 더미 속 바늘 찾기)** — 긴 글 한가운데 짧은 사실을 숨겨 두고, 모델이 숨긴 사실을 찾아내는지 보는 평가 방식이다. 긴 컨텍스트의 회수 능력을 잴 때 쓴다.
+- **토크나이저(tokenizer)** — 글을 토큰으로 나누고 토큰을 다시 글로 바꾸는 도구다. 모델마다 쓰는 토크나이저가 다를 수 있다. 4장에서 자세히 다룬다.
+- **XML 태그(XML tag)** — `<이름>` 과 `</이름>` 으로 글의 구간을 감싸 이름을 붙이는 표기다. 프롬프트에서 자료와 지시의 경계를 분명히 할 때 쓴다.
+- **기계 번역(machine translation)** — 컴퓨터가 한 언어의 글을 다른 언어로 자동으로 옮기는 일이다. 원 논문의 Transformer가 처음 시험한 작업이다.
+- **에이전트(agent)** — 목표를 받아 스스로 계획하고 도구를 사용하며 여러 단계를 거쳐 일을 끝내는 AI 시스템이다. 7장과 8장에서 Claude Code를 예로 자세히 다룬다.

@@ -27,10 +27,10 @@
     ],
     "fileName": "0152-ai-model-selection-cost-effort",
     "regDate": "2026-12-16",
-    "lastModifiedDate": "2026-12-16",
+    "lastModifiedDate": "2026-12-17",
     "status": "published",
-    "reviewedAt": "2026-12-16",
-    "readingTime": 33
+    "reviewedAt": "2026-12-17",
+    "readingTime": 62
   },
   {
     "title": "입력·출력·생각 토큰은 컨텍스트 창을 어떻게 사용하는가",
@@ -44,10 +44,78 @@
     ],
     "fileName": "0151-input-output-thinking-context-window",
     "regDate": "2026-12-15",
-    "lastModifiedDate": "2026-12-15",
+    "lastModifiedDate": "2026-12-17",
     "status": "published",
-    "reviewedAt": "2026-12-15",
-    "readingTime": 29
+    "reviewedAt": "2026-12-17",
+    "readingTime": 54
+  },
+  {
+    "title": "토큰과 토크나이저는 글을 어떻게 숫자로 바꾸는가",
+    "description": "토큰과 토크나이저의 차이를 글자·바이트·단어와 비교하고, BPE가 자주 나오는 문자열을 서브워드로 만드는 과정을 살펴본다. 한국어·영어·Java 코드·JSON의 차이와 Token counting API 사용법을 Java와 Kotlin 예제로 확인한다.",
+    "tags": [
+      "AI",
+      "LLM",
+      "Token",
+      "Tokenizer",
+      "BPE"
+    ],
+    "fileName": "0149-token-tokenizer-bpe",
+    "regDate": "2026-12-02",
+    "lastModifiedDate": "2026-12-17",
+    "status": "published",
+    "reviewedAt": "2026-12-17",
+    "readingTime": 45
+  },
+  {
+    "title": "Transformer와 Attention은 문맥을 어떻게 계산하는가",
+    "description": "Transformer가 토큰을 임베딩으로 바꾸고 Self-Attention으로 문맥을 섞는 과정을 Query, Key, Value와 softmax 계산으로 살펴본다. 멀티헤드 어텐션, 위치 인코딩, 인과 마스크, 긴 컨텍스트의 계산량과 context rot을 Java와 Kotlin 예제로 확인한다.",
+    "tags": [
+      "AI",
+      "LLM",
+      "Transformer",
+      "Attention",
+      "Context Window"
+    ],
+    "fileName": "0148-transformer-attention-context",
+    "regDate": "2026-11-25",
+    "lastModifiedDate": "2026-12-17",
+    "status": "published",
+    "reviewedAt": "2026-12-17",
+    "readingTime": 54
+  },
+  {
+    "title": "모델은 무엇이고, 학습과 추론은 어떻게 다른가",
+    "description": "모델을 구조와 파라미터로 나누어 살펴보고, 학습이 파라미터를 바꾸는 과정인 반면 추론은 학습된 값을 읽어 출력을 계산하는 과정이라는 차이를 Java와 Kotlin 예제로 확인한다. LLM의 사전 학습, 미세 조정, RLHF와 무상태 대화가 동작하는 방식도 함께 정리한다.",
+    "tags": [
+      "AI",
+      "머신러닝",
+      "LLM",
+      "모델",
+      "학습",
+      "추론"
+    ],
+    "fileName": "0146-model-training-parameters-inference",
+    "regDate": "2026-11-23",
+    "lastModifiedDate": "2026-12-17",
+    "status": "published",
+    "reviewedAt": "2026-12-17",
+    "readingTime": 45
+  },
+  {
+    "title": "AI, 머신러닝, 생성형 AI, LLM은 어떻게 다른가",
+    "description": "AI, 머신러닝, 딥러닝, 생성형 AI, LLM의 포함 관계를 구분하고, 규칙 기반 프로그램과 학습 모델의 차이, LLM이 다음 토큰을 예측해 글을 만드는 방식, 모델과 코딩 에이전트의 차이를 정리했다.",
+    "tags": [
+      "AI",
+      "머신러닝",
+      "생성형 AI",
+      "LLM"
+    ],
+    "fileName": "0144-ai-machine-learning-generative-ai-llm",
+    "regDate": "2026-11-22",
+    "lastModifiedDate": "2026-12-17",
+    "status": "published",
+    "reviewedAt": "2026-12-17",
+    "readingTime": 39
   },
   {
     "title": "EJB에서 Spring으로 무엇이 달라졌는가",
@@ -67,40 +135,6 @@
     "readingTime": 20
   },
   {
-    "title": "토큰과 토크나이저는 글을 어떻게 숫자로 바꾸는가",
-    "description": "토큰과 토크나이저의 차이를 글자·바이트·단어와 비교하고, BPE가 자주 나오는 문자열을 서브워드로 만드는 과정을 살펴본다. 한국어·영어·Java 코드·JSON의 차이와 Token counting API 사용법을 Java와 Kotlin 예제로 확인한다.",
-    "tags": [
-      "AI",
-      "LLM",
-      "Token",
-      "Tokenizer",
-      "BPE"
-    ],
-    "fileName": "0149-token-tokenizer-bpe",
-    "regDate": "2026-12-02",
-    "lastModifiedDate": "2026-12-02",
-    "status": "published",
-    "reviewedAt": "2026-12-02",
-    "readingTime": 24
-  },
-  {
-    "title": "Transformer와 Attention은 문맥을 어떻게 계산하는가",
-    "description": "Transformer가 토큰을 임베딩으로 바꾸고 Self-Attention으로 문맥을 섞는 과정을 Query, Key, Value와 softmax 계산으로 살펴본다. 멀티헤드 어텐션, 위치 인코딩, 인과 마스크, 긴 컨텍스트의 계산량과 context rot을 Java와 Kotlin 예제로 확인한다.",
-    "tags": [
-      "AI",
-      "LLM",
-      "Transformer",
-      "Attention",
-      "Context Window"
-    ],
-    "fileName": "0148-transformer-attention-context",
-    "regDate": "2026-11-25",
-    "lastModifiedDate": "2026-11-25",
-    "status": "published",
-    "reviewedAt": "2026-11-25",
-    "readingTime": 20
-  },
-  {
     "title": "Spring 생태계와 HTTP 요청은 어떻게 처리되는가",
     "description": "Spring Framework와 Spring Boot의 관계, 주요 Spring 프로젝트의 역할을 정리한다. HTTP 요청이 내장 Tomcat, 필터, DispatcherServlet, 컨트롤러와 서비스를 거쳐 응답으로 돌아오는 흐름을 Java와 Kotlin 예제로 확인한다.",
     "tags": [
@@ -116,40 +150,6 @@
     "status": "needs-review",
     "reviewedAt": null,
     "readingTime": 22
-  },
-  {
-    "title": "모델은 무엇이고, 학습과 추론은 어떻게 다른가",
-    "description": "모델을 구조와 파라미터로 나누어 살펴보고, 학습이 파라미터를 바꾸는 과정인 반면 추론은 학습된 값을 읽어 출력을 계산하는 과정이라는 차이를 Java와 Kotlin 예제로 확인한다. LLM의 사전 학습, 미세 조정, RLHF와 무상태 대화가 동작하는 방식도 함께 정리한다.",
-    "tags": [
-      "AI",
-      "머신러닝",
-      "LLM",
-      "모델",
-      "학습",
-      "추론"
-    ],
-    "fileName": "0146-model-training-parameters-inference",
-    "regDate": "2026-11-23",
-    "lastModifiedDate": "2026-11-23",
-    "status": "published",
-    "reviewedAt": "2026-11-23",
-    "readingTime": 25
-  },
-  {
-    "title": "AI, 머신러닝, 생성형 AI, LLM은 어떻게 다른가",
-    "description": "AI, 머신러닝, 딥러닝, 생성형 AI, LLM의 포함 관계를 구분하고, 규칙 기반 프로그램과 학습 모델의 차이, LLM이 다음 토큰을 예측해 글을 만드는 방식, 모델과 코딩 에이전트의 차이를 정리했다.",
-    "tags": [
-      "AI",
-      "머신러닝",
-      "생성형 AI",
-      "LLM"
-    ],
-    "fileName": "0144-ai-machine-learning-generative-ai-llm",
-    "regDate": "2026-11-22",
-    "lastModifiedDate": "2026-11-22",
-    "status": "published",
-    "reviewedAt": "2026-11-22",
-    "readingTime": 21
   },
   {
     "title": "Go 'WEB SERVER WITH ECHO' : Setup Part Two & File Download using ECHO",

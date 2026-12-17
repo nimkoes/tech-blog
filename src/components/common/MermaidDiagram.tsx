@@ -49,6 +49,8 @@ function createThemeVariables(theme: "light" | "dark") {
 
   return {
     darkMode: false,
+    // 기본 글자는 본문(16px)과 같게 둔다. 휴대폰에서는 본문 글자 크기 조절로 함께 키울 수 있다.
+    fontSize: "16px",
     background: colors.background,
     primaryColor: colors.accentSoft,
     primaryTextColor: colors.text,
@@ -114,6 +116,13 @@ function prepareStaticDiagram(svg: string, chart: string) {
   `;
   root.insertBefore(staticStyle, root.firstChild);
 
+  // 옆으로 긴 그림은 본문 폭에 맞춰 통째로 줄어 글자가 본문보다 훨씬 작아진다.
+  // 글자가 15px(16px 의 15/16) 아래로 작아지지 않을 최소 폭을 두고, 넘치면 가로로 스크롤한다.
+  const viewBoxWidth = Number(root.getAttribute("viewBox")?.trim().split(/\s+/)[2]);
+  if (Number.isFinite(viewBoxWidth) && viewBoxWidth > 0) {
+    root.style.setProperty("--diagram-min-width", `${Math.ceil((viewBoxWidth * 15) / 16)}px`);
+  }
+
   if (/^\s*timeline(?:\s|$)/.test(chart)) {
     const title = document.querySelector('svg > text[font-weight="bold"]');
 
@@ -145,32 +154,38 @@ export default function MermaidDiagram({ chart }: MermaidDiagramProps) {
         mermaid.initialize({
           startOnLoad: false,
           securityLevel: "strict",
+          // 시퀀스 다이어그램 등 일부 종류는 themeVariables 가 아니라 전체 fontSize 를 쓴다.
+          fontSize: 16,
           theme: "base",
           look: "neo",
           themeVariables: createThemeVariables(theme),
           fontFamily: "Pretendard Variable, Pretendard, sans-serif",
+          // 본문 사이에 끼는 그림이라 상자 사이 간격과 상자 안 여백을 Mermaid 기본값보다 좁게 둔다.
           flowchart: {
             curve: "basis",
-            nodeSpacing: 32,
-            rankSpacing: 44,
-            padding: 14,
+            nodeSpacing: 20,
+            rankSpacing: 28,
+            padding: 8,
+            diagramPadding: 4,
             useMaxWidth: true,
           },
           sequence: {
-            actorMargin: 56,
-            boxMargin: 12,
-            messageMargin: 36,
+            actorMargin: 36,
+            boxMargin: 8,
+            messageMargin: 24,
+            diagramMarginX: 8,
+            diagramMarginY: 4,
             useMaxWidth: true,
           },
           mindmap: {
             colorBy: "depth",
-            padding: 24,
+            padding: 12,
             maxNodeWidth: 220,
             useMaxWidth: true,
           },
           timeline: {
-            diagramMarginX: 24,
-            diagramMarginY: 18,
+            diagramMarginX: 12,
+            diagramMarginY: 10,
             useMaxWidth: true,
           },
         });
