@@ -19,6 +19,13 @@ describe('getInterestKeywords', () => {
     ]);
   });
 
+  it('uses Korean ordering for tied Korean and English topics', () => {
+    const result = getInterestKeywords([
+      post('2026-12-01', ['live study', '시리즈']),
+    ]);
+    expect(result.map(({ tag }) => tag)).toEqual(['시리즈', 'live study']);
+  });
+
   it('uses publication order, limits the sample and caps the ranking', () => {
     const result = getInterestKeywords([
       { ...post('2020-01-01', ['old']), lastModifiedDate: '2030-01-01' },

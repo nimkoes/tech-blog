@@ -1,8 +1,11 @@
 import type { PostMeta } from '~/types/content';
 
+// Keep server and browser ordering identical regardless of their default locale.
+const rankingCollator = new Intl.Collator('ko');
+
 export function getInterestKeywords(posts: PostMeta[], sampleSize = 20, limit = 5) {
   const recentPosts = [...posts]
-    .sort((a, b) => b.regDate.localeCompare(a.regDate) || a.fileName.localeCompare(b.fileName))
+    .sort((a, b) => rankingCollator.compare(b.regDate, a.regDate) || rankingCollator.compare(a.fileName, b.fileName))
     .slice(0, sampleSize);
   const counts = new Map<string, { tag: string; count: number; latest: string }>();
 
@@ -18,6 +21,6 @@ export function getInterestKeywords(posts: PostMeta[], sampleSize = 20, limit = 
   }
 
   return [...counts.values()]
-    .sort((a, b) => b.count - a.count || b.latest.localeCompare(a.latest) || a.tag.localeCompare(b.tag))
+    .sort((a, b) => b.count - a.count || rankingCollator.compare(b.latest, a.latest) || rankingCollator.compare(a.tag, b.tag))
     .slice(0, limit);
 }
