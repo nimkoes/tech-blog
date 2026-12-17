@@ -148,7 +148,7 @@ export default function PostList({ initialPosts }: PostListProps) {
               <section key={group.id} className={styles.interestGroup} aria-labelledby={`interest-${group.id}`}>
                 <div className={styles.interestGroupHeading}>
                   <h3 id={`interest-${group.id}`}>{group.title}</h3>
-                  <span>{group.sampleSize}편 기준</span>
+                  {group.id === "all" && <span>{group.sampleSize}편 기준</span>}
                 </div>
                 <ol className={styles.interestList}>
                   {group.keywords.map(({ tag, count }, index) => (
