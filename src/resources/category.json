@@ -770,23 +770,10 @@
             "children": [
               {
                 "id": "60-01-01",
-                "regDate": "2026-11-22",
-                "lastModifiedDate": "2026-11-22",
-                "displayName": "AI, 머신러닝, 생성형 AI, LLM은 어떻게 다른가",
-                "fileName": "0144-ai-machine-learning-generative-ai-llm",
-                "tags": [
-                  "AI",
-                  "머신러닝",
-                  "생성형 AI",
-                  "LLM"
-                ]
-              },
-              {
-                "id": "60-01-02",
-                "regDate": "2026-11-23",
-                "lastModifiedDate": "2026-11-23",
-                "displayName": "모델은 무엇이고, 학습과 추론은 어떻게 다른가",
-                "fileName": "0146-model-training-parameters-inference",
+                "regDate": "2026-12-19",
+                "lastModifiedDate": "2026-12-19",
+                "displayName": "AI와 LLM은 무엇이고 모델은 무엇을 하는가",
+                "fileName": "0154-ai-practice-ai-llm-model-basics",
                 "tags": [
                   "AI",
                   "머신러닝",
@@ -797,59 +784,205 @@
                 ]
               },
               {
-                "id": "60-01-03",
-                "regDate": "2026-11-25",
-                "lastModifiedDate": "2026-11-25",
-                "displayName": "Transformer와 Attention은 문맥을 어떻게 계산하는가",
-                "fileName": "0148-transformer-attention-context",
+                "id": "60-01-02",
+                "regDate": "2026-12-19",
+                "lastModifiedDate": "2026-12-19",
+                "displayName": "LLM이 글을 만드는 방식: 신경망, 임베딩, Transformer",
+                "fileName": "0155-ai-practice-llm-neural-network-transformer",
                 "tags": [
                   "AI",
                   "LLM",
                   "Transformer",
-                  "Attention",
-                  "Context Window"
+                  "Attention"
                 ]
               },
               {
-                "id": "60-01-04",
-                "regDate": "2026-12-02",
-                "lastModifiedDate": "2026-12-02",
-                "displayName": "토큰과 토크나이저는 글을 어떻게 숫자로 바꾸는가",
-                "fileName": "0149-token-tokenizer-bpe",
+                "id": "60-01-03",
+                "regDate": "2026-12-19",
+                "lastModifiedDate": "2026-12-19",
+                "displayName": "토큰과 컨텍스트 창: 비용과 한도가 정해지는 방식",
+                "fileName": "0156-ai-practice-token-context-window-cost",
                 "tags": [
                   "AI",
                   "LLM",
                   "Token",
                   "Tokenizer",
-                  "BPE"
+                  "Context Window"
                 ]
               },
               {
-                "id": "60-01-05",
-                "regDate": "2026-12-15",
-                "lastModifiedDate": "2026-12-15",
-                "displayName": "입력·출력·생각 토큰은 컨텍스트 창을 어떻게 사용하는가",
-                "fileName": "0151-input-output-thinking-context-window",
-                "tags": [
-                  "AI",
-                  "LLM",
-                  "Token",
-                  "Context Window",
-                  "Thinking"
-                ]
-              },
-              {
-                "id": "60-01-06",
-                "regDate": "2026-12-16",
-                "lastModifiedDate": "2026-12-16",
-                "displayName": "작업에 맞는 AI 모델은 어떻게 선택하는가",
-                "fileName": "0152-ai-model-selection-cost-effort",
+                "id": "60-01-04",
+                "regDate": "2026-12-19",
+                "lastModifiedDate": "2026-12-19",
+                "displayName": "모델과 노력 수준 고르기: 품질, 비용, 속도",
+                "fileName": "0157-ai-practice-model-effort-selection",
                 "tags": [
                   "AI",
                   "LLM",
                   "Model Selection",
-                  "Cost",
                   "Effort"
+                ]
+              },
+              {
+                "id": "60-01-05",
+                "regDate": "2026-12-19",
+                "lastModifiedDate": "2026-12-19",
+                "displayName": "Claude Code의 동작 방식: 에이전트 루프, 도구, 세션, 권한, 설치",
+                "fileName": "0158-ai-practice-claude-code-how-it-works",
+                "tags": [
+                  "AI",
+                  "Claude Code",
+                  "Agent"
+                ]
+              },
+              {
+                "id": "60-01-06",
+                "regDate": "2026-12-19",
+                "lastModifiedDate": "2026-12-19",
+                "displayName": "좋은 요청 쓰기: 목표, 제약, 완료 조건, 예시, 단계 나누기, 계획 모드",
+                "fileName": "0159-ai-practice-writing-good-prompts-plan-mode",
+                "tags": [
+                  "AI",
+                  "Claude Code",
+                  "Prompt"
+                ]
+              },
+              {
+                "id": "60-01-07",
+                "regDate": "2026-12-19",
+                "lastModifiedDate": "2026-12-19",
+                "displayName": "일상 작업 흐름: 탐색, 계획, 코딩, 커밋, worktree 병렬 작업",
+                "fileName": "0160-ai-practice-explore-plan-code-commit-worktree",
+                "tags": [
+                  "AI",
+                  "Claude Code",
+                  "Git",
+                  "Worktree"
+                ]
+              },
+              {
+                "id": "60-01-08",
+                "regDate": "2026-12-19",
+                "lastModifiedDate": "2026-12-19",
+                "displayName": "코드 리뷰: /code-review, 보안 리뷰, 리뷰 전용 세션, 리뷰 자동화",
+                "fileName": "0161-ai-practice-code-review-security-review",
+                "tags": [
+                  "AI",
+                  "Claude Code",
+                  "Code Review"
+                ]
+              },
+              {
+                "id": "60-01-09",
+                "regDate": "2026-12-19",
+                "lastModifiedDate": "2026-12-19",
+                "displayName": "CLAUDE.md와 자동 메모리",
+                "fileName": "0162-ai-practice-claude-md-auto-memory",
+                "tags": [
+                  "AI",
+                  "Claude Code",
+                  "CLAUDE.md"
+                ]
+              },
+              {
+                "id": "60-01-10",
+                "regDate": "2026-12-19",
+                "lastModifiedDate": "2026-12-19",
+                "displayName": "컨텍스트 관리: 넣을 것과 뺄 것",
+                "fileName": "0163-ai-practice-context-management",
+                "tags": [
+                  "AI",
+                  "Claude Code",
+                  "Context Window"
+                ]
+              },
+              {
+                "id": "60-01-11",
+                "regDate": "2026-12-19",
+                "lastModifiedDate": "2026-12-19",
+                "displayName": "프롬프트 캐싱: 동작 원리와 캐시를 깨는 행동",
+                "fileName": "0164-ai-practice-prompt-caching",
+                "tags": [
+                  "AI",
+                  "Claude Code",
+                  "Prompt Caching",
+                  "Token"
+                ]
+              },
+              {
+                "id": "60-01-12",
+                "regDate": "2026-12-19",
+                "lastModifiedDate": "2026-12-19",
+                "displayName": "서브에이전트로 컨텍스트 격리하기",
+                "fileName": "0165-ai-practice-subagents-context-isolation",
+                "tags": [
+                  "AI",
+                  "Claude Code",
+                  "Subagent"
+                ]
+              },
+              {
+                "id": "60-01-13",
+                "regDate": "2026-12-19",
+                "lastModifiedDate": "2026-12-19",
+                "displayName": "스킬과 플러그인과 마켓플레이스",
+                "fileName": "0166-ai-practice-skills-plugins-marketplace",
+                "tags": [
+                  "AI",
+                  "Claude Code",
+                  "Skill",
+                  "Plugin"
+                ]
+              },
+              {
+                "id": "60-01-14",
+                "regDate": "2026-12-19",
+                "lastModifiedDate": "2026-12-19",
+                "displayName": "MCP: 개념, 연결, 직접 만들기",
+                "fileName": "0167-ai-practice-mcp-connect-and-build",
+                "tags": [
+                  "AI",
+                  "Claude Code",
+                  "MCP"
+                ]
+              },
+              {
+                "id": "60-01-15",
+                "regDate": "2026-12-19",
+                "lastModifiedDate": "2026-12-19",
+                "displayName": "훅으로 확실하게 실행하기",
+                "fileName": "0168-ai-practice-hooks-deterministic-control",
+                "tags": [
+                  "AI",
+                  "Claude Code",
+                  "Hook"
+                ]
+              },
+              {
+                "id": "60-01-16",
+                "regDate": "2026-12-19",
+                "lastModifiedDate": "2026-12-19",
+                "displayName": "로컬 LLM: Ollama로 모델 띄우기",
+                "fileName": "0169-ai-practice-local-llm-ollama",
+                "tags": [
+                  "AI",
+                  "LLM",
+                  "Ollama",
+                  "Local LLM"
+                ]
+              },
+              {
+                "id": "60-01-17",
+                "regDate": "2026-12-19",
+                "lastModifiedDate": "2026-12-19",
+                "displayName": "RAG 입문: 로컬에서 작게 만들기",
+                "fileName": "0170-ai-practice-rag-local-basics",
+                "tags": [
+                  "AI",
+                  "LLM",
+                  "RAG",
+                  "Embedding",
+                  "Ollama"
                 ]
               }
             ]

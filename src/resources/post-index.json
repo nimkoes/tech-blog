@@ -1,5 +1,273 @@
 [
   {
+    "title": "RAG 입문: 로컬에서 작게 만들기",
+    "description": "RAG 가 지식 기준 시점, 사내 문서, 토큰 예산 문제를 어떻게 푸는지 임베딩과 벡터 검색 직관으로 정리한다. Ollama 와 Python 으로 작은 RAG 를 만들어 자료 없는 답과 비교한다.",
+    "tags": [
+      "AI",
+      "LLM",
+      "RAG",
+      "Embedding",
+      "Ollama"
+    ],
+    "fileName": "0170-ai-practice-rag-local-basics",
+    "regDate": "2026-12-19",
+    "lastModifiedDate": "2026-12-19",
+    "status": "published",
+    "reviewedAt": "2026-12-19",
+    "readingTime": 25
+  },
+  {
+    "title": "로컬 LLM: Ollama로 모델 띄우기",
+    "description": "로컬 LLM 을 언제 쓰고 어떤 한계가 있는지, 양자화와 모델 크기를 어떻게 어림하는지 정리한다. Ollama 로 작은 모델을 띄워 대화하고 HTTP API 세 가지로 불러 본다.",
+    "tags": [
+      "AI",
+      "LLM",
+      "Ollama",
+      "Local LLM"
+    ],
+    "fileName": "0169-ai-practice-local-llm-ollama",
+    "regDate": "2026-12-19",
+    "lastModifiedDate": "2026-12-19",
+    "status": "published",
+    "reviewedAt": "2026-12-19",
+    "readingTime": 28
+  },
+  {
+    "title": "훅으로 확실하게 실행하기",
+    "description": "훅으로 포맷팅, 위험 명령 차단, 알림, 완료 검사를 Claude 의 판단과 상관없이 매번 실행하는 방법을 정리한다. 위험 명령 차단 훅을 직접 붙여 보고 훅이 막지 못하는 것도 확인한다.",
+    "tags": [
+      "AI",
+      "Claude Code",
+      "Hook"
+    ],
+    "fileName": "0168-ai-practice-hooks-deterministic-control",
+    "regDate": "2026-12-19",
+    "lastModifiedDate": "2026-12-19",
+    "status": "published",
+    "reviewedAt": "2026-12-19",
+    "readingTime": 33
+  },
+  {
+    "title": "MCP: 개념, 연결, 직접 만들기",
+    "description": "MCP 의 구조와 전송 방식, 서버 연결과 설치 범위, 운영 주의점을 정리한다. Python 으로 작은 MCP 서버를 만들어 Claude Code 에 붙이고 도구가 호출되는 과정을 확인한다.",
+    "tags": [
+      "AI",
+      "Claude Code",
+      "MCP"
+    ],
+    "fileName": "0167-ai-practice-mcp-connect-and-build",
+    "regDate": "2026-12-19",
+    "lastModifiedDate": "2026-12-19",
+    "status": "published",
+    "reviewedAt": "2026-12-19",
+    "readingTime": 33
+  },
+  {
+    "title": "스킬과 플러그인과 마켓플레이스",
+    "description": "스킬, 플러그인, 마켓플레이스가 무엇이고 공개 저장소의 플러그인을 설치하면 어떤 파일이 들어오고 무엇이 자동 실행되는지 정리한다. 확장 기능을 고르는 기준과 설치 전에 확인할 점을 다룬다.",
+    "tags": [
+      "AI",
+      "Claude Code",
+      "Skill",
+      "Plugin"
+    ],
+    "fileName": "0166-ai-practice-skills-plugins-marketplace",
+    "regDate": "2026-12-19",
+    "lastModifiedDate": "2026-12-19",
+    "status": "published",
+    "reviewedAt": "2026-12-19",
+    "readingTime": 32
+  },
+  {
+    "title": "서브에이전트로 컨텍스트 격리하기",
+    "description": "서브에이전트가 큰 읽기와 검색을 주 대화 밖에서 처리해 컨텍스트를 격리하는 방식을 정리한다. 기본 서브에이전트와 커스텀 서브에이전트 만드는 법, 같은 작업의 요청 크기 차이를 확인한다.",
+    "tags": [
+      "AI",
+      "Claude Code",
+      "Subagent"
+    ],
+    "fileName": "0165-ai-practice-subagents-context-isolation",
+    "regDate": "2026-12-19",
+    "lastModifiedDate": "2026-12-19",
+    "status": "published",
+    "reviewedAt": "2026-12-19",
+    "readingTime": 29
+  },
+  {
+    "title": "프롬프트 캐싱: 동작 원리와 캐시를 깨는 행동",
+    "description": "프롬프트 캐싱이 앞부분이 같은 요청만 재사용하는 원리와 가격 배수, 수명을 정리한다. 시스템 프롬프트 한 줄 변경이 캐시를 깨 비용이 크게 달라지는 모습을 직접 확인한다.",
+    "tags": [
+      "AI",
+      "Claude Code",
+      "Prompt Caching",
+      "Token"
+    ],
+    "fileName": "0164-ai-practice-prompt-caching",
+    "regDate": "2026-12-19",
+    "lastModifiedDate": "2026-12-19",
+    "status": "published",
+    "reviewedAt": "2026-12-19",
+    "readingTime": 28
+  },
+  {
+    "title": "컨텍스트 관리: 넣을 것과 뺄 것",
+    "description": "컨텍스트에 넣을 것과 뺄 것을 정하는 원칙과 /context, /compact, /clear, /rewind, /btw 의 쓰임을 정리한다. 상황별로 어떤 명령을 쓸지 판단하는 흐름을 제시한다.",
+    "tags": [
+      "AI",
+      "Claude Code",
+      "Context Window"
+    ],
+    "fileName": "0163-ai-practice-context-management",
+    "regDate": "2026-12-19",
+    "lastModifiedDate": "2026-12-19",
+    "status": "published",
+    "reviewedAt": "2026-12-19",
+    "readingTime": 37
+  },
+  {
+    "title": "CLAUDE.md와 자동 메모리",
+    "description": "CLAUDE.md 가 어디에 놓이고 언제 로드되며 왜 매 요청 토큰을 쓰는지 정리한다. 가져오기, 경로 범위 규칙, 자동 메모리로 지시를 짧고 정확하게 유지하는 방법을 확인한다.",
+    "tags": [
+      "AI",
+      "Claude Code",
+      "CLAUDE.md"
+    ],
+    "fileName": "0162-ai-practice-claude-md-auto-memory",
+    "regDate": "2026-12-19",
+    "lastModifiedDate": "2026-12-19",
+    "status": "published",
+    "reviewedAt": "2026-12-19",
+    "readingTime": 30
+  },
+  {
+    "title": "코드 리뷰: /code-review, 보안 리뷰, 리뷰 전용 세션, 리뷰 자동화",
+    "description": "/code-review 로 변경의 정확성 버그를 찾고 /security-review 로 보안 취약점을 점검하는 법을 정리한다. 리뷰 전용 세션과 팀 리뷰 자동화의 선택지도 비교한다.",
+    "tags": [
+      "AI",
+      "Claude Code",
+      "Code Review"
+    ],
+    "fileName": "0161-ai-practice-code-review-security-review",
+    "regDate": "2026-12-19",
+    "lastModifiedDate": "2026-12-19",
+    "status": "published",
+    "reviewedAt": "2026-12-19",
+    "readingTime": 35
+  },
+  {
+    "title": "일상 작업 흐름: 탐색, 계획, 코딩, 커밋, worktree 병렬 작업",
+    "description": "탐색, 계획, 코딩, 커밋 네 단계로 기능을 만드는 Claude Code 작업 흐름을 정리한다. 검사로 완료를 확인하는 법과 worktree 로 여러 세션을 병렬로 운영하는 법을 실습한다.",
+    "tags": [
+      "AI",
+      "Claude Code",
+      "Git",
+      "Worktree"
+    ],
+    "fileName": "0160-ai-practice-explore-plan-code-commit-worktree",
+    "regDate": "2026-12-19",
+    "lastModifiedDate": "2026-12-19",
+    "status": "published",
+    "reviewedAt": "2026-12-19",
+    "readingTime": 34
+  },
+  {
+    "title": "좋은 요청 쓰기: 목표, 제약, 완료 조건, 예시, 단계 나누기, 계획 모드",
+    "description": "목표, 입력, 제약, 출력 형식, 완료 조건으로 좋은 요청을 쓰는 법을 정리한다. 예시 고르기, 단계 나누기, 재사용 템플릿, 권한 모드별 요청과 계획 모드 승인 흐름까지 다룬다.",
+    "tags": [
+      "AI",
+      "Claude Code",
+      "Prompt"
+    ],
+    "fileName": "0159-ai-practice-writing-good-prompts-plan-mode",
+    "regDate": "2026-12-19",
+    "lastModifiedDate": "2026-12-19",
+    "status": "published",
+    "reviewedAt": "2026-12-19",
+    "readingTime": 33
+  },
+  {
+    "title": "Claude Code의 동작 방식: 에이전트 루프, 도구, 세션, 권한, 설치",
+    "description": "Claude Code 가 에이전트 루프로 도구를 쓰며 일하는 방식, 세션과 체크포인트, 권한 모드와 권한 규칙, 설치 방법을 정리한다. 같은 작업을 권한 모드별로 실행해 차이를 확인한다.",
+    "tags": [
+      "AI",
+      "Claude Code",
+      "Agent"
+    ],
+    "fileName": "0158-ai-practice-claude-code-how-it-works",
+    "regDate": "2026-12-19",
+    "lastModifiedDate": "2026-12-19",
+    "status": "published",
+    "reviewedAt": "2026-12-19",
+    "readingTime": 33
+  },
+  {
+    "title": "모델과 노력 수준 고르기: 품질, 비용, 속도",
+    "description": "품질, 비용, 속도 기준으로 Claude 모델과 노력 수준을 고르는 방법을 정리한다. 가격표 읽는 법과 Claude Code 에서 모델과 노력 수준을 바꾸는 방법을 확인한다.",
+    "tags": [
+      "AI",
+      "LLM",
+      "Model Selection",
+      "Effort"
+    ],
+    "fileName": "0157-ai-practice-model-effort-selection",
+    "regDate": "2026-12-19",
+    "lastModifiedDate": "2026-12-19",
+    "status": "published",
+    "reviewedAt": "2026-12-19",
+    "readingTime": 31
+  },
+  {
+    "title": "토큰과 컨텍스트 창: 비용과 한도가 정해지는 방식",
+    "description": "토큰이 무엇이고 한국어, 영어, 코드의 토큰 수가 어떻게 다른지 직접 세어 본다. 입력, 출력, 생각 토큰이 컨텍스트 창 한도와 비용을 어떻게 정하는지 정리한다.",
+    "tags": [
+      "AI",
+      "LLM",
+      "Token",
+      "Tokenizer",
+      "Context Window"
+    ],
+    "fileName": "0156-ai-practice-token-context-window-cost",
+    "regDate": "2026-12-19",
+    "lastModifiedDate": "2026-12-19",
+    "status": "published",
+    "reviewedAt": "2026-12-19",
+    "readingTime": 27
+  },
+  {
+    "title": "LLM이 글을 만드는 방식: 신경망, 임베딩, Transformer",
+    "description": "LLM 이 글을 숫자로 바꾸고 Transformer 의 Attention 으로 문맥을 섞어 다음 토큰을 고르는 과정을 그림으로 이해한다. 입력이 길수록 계산이 무거워지고 중간 정보를 놓치기 쉬운 이유와 긴 자료를 배치하는 요령을 정리한다.",
+    "tags": [
+      "AI",
+      "LLM",
+      "Transformer",
+      "Attention"
+    ],
+    "fileName": "0155-ai-practice-llm-neural-network-transformer",
+    "regDate": "2026-12-19",
+    "lastModifiedDate": "2026-12-19",
+    "status": "published",
+    "reviewedAt": "2026-12-19",
+    "readingTime": 27
+  },
+  {
+    "title": "AI와 LLM은 무엇이고 모델은 무엇을 하는가",
+    "description": "AI, 머신러닝, LLM 의 관계와 모델이 학습하고 추론하는 방식을 정리한다. 모델이 요청 사이에 아무것도 기억하지 않는다는 사실과 그 사실이 비용에 주는 영향을 직접 실행해 확인한다.",
+    "tags": [
+      "AI",
+      "머신러닝",
+      "LLM",
+      "모델",
+      "학습",
+      "추론"
+    ],
+    "fileName": "0154-ai-practice-ai-llm-model-basics",
+    "regDate": "2026-12-19",
+    "lastModifiedDate": "2026-12-19",
+    "status": "published",
+    "reviewedAt": "2026-12-19",
+    "readingTime": 24
+  },
+  {
     "title": "컴퓨팅적 사고는 무엇이고 왜 필요한가",
     "description": "컴퓨팅적 사고의 뜻과 분해, 패턴 인식, 추상화, 알고리즘의 네 가지 핵심 요소를 살펴본다. 문제를 한 번 푸는 데서 그치지 않고 같은 문제가 다시 일어나지 않게 만드는 구조를 Python 실습과 함께 익힌다.",
     "tags": [
@@ -14,108 +282,6 @@
     "status": "published",
     "reviewedAt": "2026-12-17",
     "readingTime": 23
-  },
-  {
-    "title": "작업에 맞는 AI 모델은 어떻게 선택하는가",
-    "description": "AI 모델을 품질, 비용, 속도, 컨텍스트 길이, 도구 사용 능력으로 비교하고 노력 수준으로 조정하는 방법을 살펴본다. Claude 최신 모델의 가격 계산, 선택 전략, 평가 기준과 Claude Code 설정을 실습으로 확인한다.",
-    "tags": [
-      "AI",
-      "LLM",
-      "Model Selection",
-      "Cost",
-      "Effort"
-    ],
-    "fileName": "0152-ai-model-selection-cost-effort",
-    "regDate": "2026-12-16",
-    "lastModifiedDate": "2026-12-17",
-    "status": "published",
-    "reviewedAt": "2026-12-17",
-    "readingTime": 62
-  },
-  {
-    "title": "입력·출력·생각 토큰은 컨텍스트 창을 어떻게 사용하는가",
-    "description": "입력 토큰, 출력 토큰, 생각 토큰이 하나의 컨텍스트 창을 어떻게 나누어 사용하는지 살펴본다. 대화가 길어질 때 입력이 늘어나는 이유, max_tokens와 초과 동작, 생각 블록 보존 규칙을 셸·Java·Kotlin 예제로 확인한다.",
-    "tags": [
-      "AI",
-      "LLM",
-      "Token",
-      "Context Window",
-      "Thinking"
-    ],
-    "fileName": "0151-input-output-thinking-context-window",
-    "regDate": "2026-12-15",
-    "lastModifiedDate": "2026-12-17",
-    "status": "published",
-    "reviewedAt": "2026-12-17",
-    "readingTime": 54
-  },
-  {
-    "title": "토큰과 토크나이저는 글을 어떻게 숫자로 바꾸는가",
-    "description": "토큰과 토크나이저의 차이를 글자·바이트·단어와 비교하고, BPE가 자주 나오는 문자열을 서브워드로 만드는 과정을 살펴본다. 한국어·영어·Java 코드·JSON의 차이와 Token counting API 사용법을 Java와 Kotlin 예제로 확인한다.",
-    "tags": [
-      "AI",
-      "LLM",
-      "Token",
-      "Tokenizer",
-      "BPE"
-    ],
-    "fileName": "0149-token-tokenizer-bpe",
-    "regDate": "2026-12-02",
-    "lastModifiedDate": "2026-12-17",
-    "status": "published",
-    "reviewedAt": "2026-12-17",
-    "readingTime": 45
-  },
-  {
-    "title": "Transformer와 Attention은 문맥을 어떻게 계산하는가",
-    "description": "Transformer가 토큰을 임베딩으로 바꾸고 Self-Attention으로 문맥을 섞는 과정을 Query, Key, Value와 softmax 계산으로 살펴본다. 멀티헤드 어텐션, 위치 인코딩, 인과 마스크, 긴 컨텍스트의 계산량과 context rot을 Java와 Kotlin 예제로 확인한다.",
-    "tags": [
-      "AI",
-      "LLM",
-      "Transformer",
-      "Attention",
-      "Context Window"
-    ],
-    "fileName": "0148-transformer-attention-context",
-    "regDate": "2026-11-25",
-    "lastModifiedDate": "2026-12-17",
-    "status": "published",
-    "reviewedAt": "2026-12-17",
-    "readingTime": 54
-  },
-  {
-    "title": "모델은 무엇이고, 학습과 추론은 어떻게 다른가",
-    "description": "모델을 구조와 파라미터로 나누어 살펴보고, 학습이 파라미터를 바꾸는 과정인 반면 추론은 학습된 값을 읽어 출력을 계산하는 과정이라는 차이를 Java와 Kotlin 예제로 확인한다. LLM의 사전 학습, 미세 조정, RLHF와 무상태 대화가 동작하는 방식도 함께 정리한다.",
-    "tags": [
-      "AI",
-      "머신러닝",
-      "LLM",
-      "모델",
-      "학습",
-      "추론"
-    ],
-    "fileName": "0146-model-training-parameters-inference",
-    "regDate": "2026-11-23",
-    "lastModifiedDate": "2026-12-17",
-    "status": "published",
-    "reviewedAt": "2026-12-17",
-    "readingTime": 45
-  },
-  {
-    "title": "AI, 머신러닝, 생성형 AI, LLM은 어떻게 다른가",
-    "description": "AI, 머신러닝, 딥러닝, 생성형 AI, LLM의 포함 관계를 구분하고, 규칙 기반 프로그램과 학습 모델의 차이, LLM이 다음 토큰을 예측해 글을 만드는 방식, 모델과 코딩 에이전트의 차이를 정리했다.",
-    "tags": [
-      "AI",
-      "머신러닝",
-      "생성형 AI",
-      "LLM"
-    ],
-    "fileName": "0144-ai-machine-learning-generative-ai-llm",
-    "regDate": "2026-11-22",
-    "lastModifiedDate": "2026-12-17",
-    "status": "published",
-    "reviewedAt": "2026-12-17",
-    "readingTime": 39
   },
   {
     "title": "EJB에서 Spring으로 무엇이 달라졌는가",
