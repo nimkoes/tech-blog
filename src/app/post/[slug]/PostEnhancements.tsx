@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import ScrollProgressBar from '~/components/common/ScrollProgressBar';
+import { saveLastViewedPost } from '~/components/common/LastViewedBadge';
 
 const Giscus = dynamic(() => import('~/components/common/Giscus'), {
   ssr: false,
@@ -35,7 +36,11 @@ function ScrollTopButton() {
   );
 }
 
-export default function PostEnhancements() {
+export default function PostEnhancements({ slug }: { slug: string }) {
+  useEffect(() => {
+    saveLastViewedPost(slug);
+  }, [slug]);
+
   useEffect(() => {
     const onHeadingLinkClick = async (event: MouseEvent) => {
       const target = event.target as HTMLElement;

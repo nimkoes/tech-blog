@@ -8,6 +8,7 @@ import {
   getSiteOrigin,
 } from '~/utils/contentRepository';
 import { SITE_NAME, getPageOpenGraph } from '~/utils/seo';
+import LastViewedBadge from '~/components/common/LastViewedBadge';
 import styles from '../tags.module.scss';
 
 interface TagPageProps {
@@ -84,7 +85,10 @@ export default async function TagPage({ params }: TagPageProps) {
         {posts.map(post => (
           <li key={post.fileName}>
             <Link href={`/post/${post.fileName}`} className={styles.postLink}>
-              <span className={styles.postTitle}>{post.title}</span>
+              <span className={styles.postTitle}>
+                {post.title}
+                <LastViewedBadge slug={post.fileName} />
+              </span>
               <time dateTime={post.lastModifiedDate} className={styles.postDate}>
                 {post.lastModifiedDate}
               </time>

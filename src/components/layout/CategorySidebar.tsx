@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import useBodyScrollLock from "~/hooks/useBodyScrollLock";
 import { BookOpen, ChevronDown, ChevronRight, Folder, FolderOpen, Hash, Search, X } from "lucide-react";
 import styles from "./CategorySidebar.module.scss";
+import LastViewedBadge from "~/components/common/LastViewedBadge";
 import categoryData from "@/resources/category.json";
 import { getAllDocuments } from "~/utils/getAllDocuments";
 import type { CategoryNode } from "~/types/content";
@@ -91,7 +92,11 @@ function CategoryTreeNode({ node, depth, expanded, searchActive, currentSlug, on
                   onClick={onNavigate}
                   aria-current={isCurrent ? "page" : undefined}
                 >
-                  <span>{child.post.title}</span>
+                  <span>
+                    {child.post.title}
+                    {/* 지금 보는 글은 이미 강조되므로 다른 글에서만 표시한다 */}
+                    {!isCurrent && <LastViewedBadge slug={child.post.fileName} />}
+                  </span>
                   <small>{child.post.lastModifiedDate}</small>
                 </Link>
               </li>
@@ -334,6 +339,7 @@ export default function CategorySidebar({ isOpen, onClose }: CategorySidebarProp
                         <span className={styles.recentTitle}>{post.title}</span>
                         <span className={styles.recentMeta}>
                           <time dateTime={post.lastModifiedDate}>{post.lastModifiedDate}</time>
+                          {post.fileName !== currentSlug && <LastViewedBadge slug={post.fileName} />}
                           {post.tags.slice(0, 2).map((tag) => (
                             <span key={`recent:${post.fileName}:${tag}`} className={styles.recentTag}>
                               {tag}

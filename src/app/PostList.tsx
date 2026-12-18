@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 // Components
 import DateTooltip from "~/components/common/DateTooltip";
+import LastViewedBadge from "~/components/common/LastViewedBadge";
 import { Bookmark, Check, X } from "lucide-react";
 import ShareButton from "./post/[slug]/ShareButton";
 
@@ -248,6 +249,7 @@ export default function PostList({ initialPosts }: PostListProps) {
                     {currentTime && isDateWithinPastDays(post.lastModifiedDate, currentTime, 7) && (
                       <span className={styles.newBadge}>NEW</span>
                     )}
+                    <LastViewedBadge slug={post.fileName} />
                   </Link>
                 </h3>
                 <p className={styles.postDescription}>{post.description}</p>

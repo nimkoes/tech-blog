@@ -324,7 +324,7 @@ export default function PostClient({
         </aside>
       )}
       {navigation && <PostFooterNav navigation={navigation} />}
-      <PostEnhancements />
+      <PostEnhancements slug={document.fileName} />
     </div>
   );
 }
