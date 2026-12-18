@@ -348,6 +348,11 @@ html {
   }
 }
 
+// 오른쪽 아래 글 탐색 박스와 맨 위로 버튼이 맨 아래 내용을 가리지 않게 여백을 둔다
+body:has(.readingNavigatorDock) footer {
+  margin-bottom: calc(8.5rem + env(safe-area-inset-bottom));
+}
+
 @media (max-width: 768px) {
   body:has(.readingNavigatorDock) footer {
     margin-bottom: calc(5.5rem + env(safe-area-inset-bottom));
