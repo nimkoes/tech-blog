@@ -72,14 +72,14 @@ export default function Home() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(blogJsonLd) }} />
-      <main className={styles.main}>
+      <main className={styles.main} data-layout="wide">
         <div className={styles.container}>
           <section id="home-intro-anchor" className={styles.intro}>
             <div className={styles.introContent}>
               <div className={styles.introIdentity}>
                 <p className={styles.kicker}>nimkoes · 배움과 기록</p>
-                <h1 className={styles.headline}>잊을만 할 때 꺼내보려고 기록합니다.</h1>
-                <p className={styles.slogan}>I work diligently to become lazy ☕</p>
+                <h1 className={styles.headline}>I work diligently to become lazy ☕</h1>
+                <p className={styles.slogan}>잊을만 할 때 꺼내보려고 기록합니다.</p>
                 <div className={styles.externalLinks} aria-label="외부 링크">
                   <a href="https://nimkoes.github.io/portfolio/" target="_blank" rel="noopener noreferrer" className={styles.externalLink}>
                     Portfolio

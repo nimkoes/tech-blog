@@ -260,7 +260,7 @@ export default function PostClient({
   );
 
   return (
-    <div className={styles.container}>
+    <div className={styles.container} data-layout="wide">
       <header className={styles.postHeader}>
         <h1 className={styles.title}>{document.title}</h1>
         <p className={styles.postLead}>{postContent.description}</p>
