@@ -385,6 +385,11 @@
   font-size: calc(var(--code-small) + var(--reader-font-adjust, 0px));
 }
 
+// 인라인 코드는 둘레 글자 크기를 따라간다. 고정폭 글꼴이 커 보여서 0.9배로 맞춘다. 코드 블록은 위 크기를 유지한다
+.markdown :not(pre) > code {
+  font-size: 0.9em;
+}
+
 @media screen and (max-width: 768px) {
   .container {
     max-width: 100%;
@@ -482,10 +487,6 @@
 
   .markdown table {
     font-size: calc(var(--body-small) + var(--reader-font-adjust, 0px));
-  }
-
-  .markdown table code {
-    font-size: 0.95em;
   }
 
   .markdown th,
