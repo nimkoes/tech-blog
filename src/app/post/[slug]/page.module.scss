@@ -200,6 +200,14 @@
   margin: 0 0 1rem 0;
 }
 
+.markdown :global(.term-note) {
+  margin: 0 0.2em;
+  font-size: 0.84em;
+  color: var(--text-secondary);
+  // 0.8 이하로 내리면 라이트 테마 대비가 WCAG AA(4.5:1) 아래로 떨어진다
+  opacity: 0.85;
+}
+
 .markdown ul,
 .markdown ol {
   margin: 0.25rem 0 0.85rem 0;

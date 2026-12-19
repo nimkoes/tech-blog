@@ -22,6 +22,7 @@ import RelativeUpdateAge from './RelativeUpdateAge';
 import ShareButton from './ShareButton';
 import GlossaryTerm from './GlossaryTerm';
 import { rehypeGlossaryTerms, type GlossaryEntry } from '~/utils/glossary';
+import { rehypeTermNotes } from '~/utils/termNote';
 import HeadingBookmarkButton from '~/components/bookmarks/HeadingBookmarkButton';
 import MermaidDiagram from '~/components/common/MermaidDiagram';
 
@@ -301,6 +302,7 @@ export default function PostClient({
           rehypePlugins={[
             rehypeRaw,
             rehypeSanitize,
+            rehypeTermNotes,
             [rehypeGlossaryTerms, { entries: glossary }],
             rehypeHighlight,
           ]}
